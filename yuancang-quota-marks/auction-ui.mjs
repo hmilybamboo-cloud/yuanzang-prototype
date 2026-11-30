@@ -3,7 +3,7 @@ import {readNews,newsKey,eventPhase,dateLabel,scheduleLabel,escapeHtml as e,date
 export function installAuctionPages({pages,actions,titles,navigate,render,toast,ui,btn}) {
   const state={tab:'active',kind:'全部',query:'',company:'',region:'',from:'',to:'',dateField:'start',savedOnly:false,recordId:'',limit:12};
   const savedKey='yuancang-auction-bookmarks';
-  const saved=()=>{try{return JSON.parse(localStorage.getItem(savedKey))||[];}catch{return [];}};
+  const saved=()=>{try{const ids=JSON.parse(localStorage.getItem(savedKey));return Array.isArray(ids)?[...new Set(ids.filter(id=>typeof id==='string'))]:[];}catch{return [];}};
   const records=()=>readNews().records.filter(row=>row.publication==='published');
   const selected=()=>records().find(row=>row.id===state.recordId);
   const options=(values,current)=>'<option value="">不限</option>'+[...new Set(values)].filter(Boolean).map(value=>`<option ${current===value?'selected':''}>${e(value)}</option>`).join('');
@@ -39,6 +39,13 @@ export function installAuctionPages({pages,actions,titles,navigate,render,toast,
       ${row.previewStart?`<p class="caption">预展 ${e(scheduleLabel(row.previewStart,row.previewEnd,row.timezone))}</p>`:''}
       ${row.venue?`<p class="caption">${e(row.venue)}</p>`:''}<div class="auction-card-foot"><span>${e(readNews().sources.find(source=>source.id===row.sourceId)?.name||'原始来源')}</span><span>${row.timezone==='Asia/Shanghai'?'北京时间':'当地时间'} · 查看详情 ›</span></div></button>`;
   }
+
+  const favoriteNews=()=>saved().slice().reverse().map(id=>records().find(row=>row.id===id)).filter(Boolean);
+  const favorites=pages.favorites;
+  pages.favorites=()=>favorites().replace('<div id="favorite-news"></div>',()=>{
+    const rows=favoriteNews();
+    return rows.length?`<div class="favorite-news-list"><p class="caption small-gap">已收藏 ${rows.length} 条资讯</p>${rows.map(row=>`<section class="favorite-news-item">${newsCard(row)}<div class="favorite-news-actions">${btn('取消收藏','auction-unsave','inline-link',`data-id="${e(row.id)}" aria-label="取消收藏：${e(row.title)}"`)}</div></section>`).join('')}</div>`:`<div class="empty"><h3>暂无收藏的资讯</h3><p class="caption">关注的拍卖资讯会同步保存在这里。</p>${button('浏览拍卖资讯','auctions')}</div>`;
+  });
 
   pages.auctions=()=>{
     const all=records(), results=listResults();
@@ -89,6 +96,7 @@ export function installAuctionPages({pages,actions,titles,navigate,render,toast,
     const ids=new Set(saved()); ids.has(state.recordId)?ids.delete(state.recordId):ids.add(state.recordId);
     localStorage.setItem(savedKey,JSON.stringify([...ids]));render();
   };
+  actions['auction-unsave']=element=>{localStorage.setItem(savedKey,JSON.stringify(saved().filter(id=>id!==element.dataset.id)));render();toast('已取消收藏');};
   const copy=async value=>{try{await navigator.clipboard.writeText(value);toast('已复制');}catch{toast('无法复制，请重试');}};
   actions['auction-share']=()=>{const url=new URL(location.href);url.search='';url.searchParams.set('scene','auctions');url.searchParams.set('news',state.recordId);copy(url.href);};
   actions['auction-contact']=()=>copy(selected()?.contact||'');
@@ -117,8 +125,8 @@ export function installAuctionPages({pages,actions,titles,navigate,render,toast,
       Object.assign(state,fields);state.limit=12;render();
     }
   });
-  window.addEventListener('storage',event=>{if(event.key===newsKey&&['auctions','auctionDetail'].includes(ui.page))render();});
+  window.addEventListener('storage',event=>{if([newsKey,savedKey].includes(event.key)&&['auctions','auctionDetail','favorites','profile'].includes(ui.page))render();});
   const nowTimer=setInterval(()=>{if(ui.page==='auctions'||ui.page==='auctionDetail')render();},60000);
   window.addEventListener('pagehide',()=>clearInterval(nowTimer),{once:true});
-  return {openLink(id){if(id){state.recordId=id;ui.page='auctionDetail';ui.stack=[{page:'auctions',scroll:0}];render();}}};
+  return {savedCount:()=>favoriteNews().length,openLink(id){if(id){state.recordId=id;ui.page='auctionDetail';ui.stack=[{page:'auctions',scroll:0}];render();}}};
 }

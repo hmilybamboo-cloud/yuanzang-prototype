@@ -44,7 +44,7 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
   }
   const membership=pages.membership,benefits=pages.benefits;
   const quotaSection=()=>`<section class="panel gap" aria-label="以图搜索额度"><h3>以图搜索额度</h3>${allowanceCard()}<p class="caption">每日 0 点恢复；检索成功后计次，筛选和查看详情不重复计次。</p></section>`;
-  pages.membership=()=>membership().replace('</div><div class="sticky-action">',`${quotaSection()}</div><div class="sticky-action">`);
+  pages.membership=()=>membership().replace('<div id="membership-image-quota"></div>',`<section class="member-quota-block" aria-label="以图搜索额度"><h4>以图搜图</h4>${allowanceCard()}<p class="caption">每日 0 点恢复；检索成功后计次，筛选和查看详情不重复计次。</p></section>`);
   pages.benefits=()=>benefits().replace('</div><div class="sticky-action">',`${quotaSection()}</div><div class="sticky-action">`);
   const uploadLabels=()=>`<div class="button-row"><label class="image-pick-label" for="visual-file">从相册选择</label><label class="image-pick-label secondary" for="visual-camera">拍照检索</label></div>
     <input class="image-file" id="visual-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传检索图片"><input class="image-file" id="visual-camera" type="file" accept="image/*" capture="environment" aria-label="拍照检索">`;
