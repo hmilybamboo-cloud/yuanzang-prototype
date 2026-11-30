@@ -25,7 +25,7 @@ function visualDistance(first,second) {
   return tones*.45+layout*.55;
 }
 
-export function installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,getAccount,ensureLogin,sheet,openModal,renderModal}) {
+export function installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,getAccount,ensureLogin,sheet,openModal,closeModal,renderModal}) {
   const state={image:'',cropImage:'',crop:{x:0,y:0,w:1,h:1},error:'',loading:false,records:[],results:[],filter:{category:[],dynasty:[],country:[],institution:[],quality:'不限'},recordId:'',generation:0};
   let descriptor;
   const dataUrl=()=>new URL('./museum-records.json',import.meta.url);
@@ -48,7 +48,7 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
   pages.benefits=()=>benefits().replace('</div><div class="sticky-action">',`${quotaSection()}</div><div class="sticky-action">`);
   const uploadLabels=()=>`<div class="button-row"><label class="image-pick-label" for="visual-file">从相册选择</label><label class="image-pick-label secondary" for="visual-camera">拍照检索</label></div>
     <input class="image-file" id="visual-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传检索图片"><input class="image-file" id="visual-camera" type="file" accept="image/*" capture="environment" aria-label="拍照检索">`;
-  pages.imageSearch=()=>`<div class="page"><div class="lead">以图搜馆藏</div>${allowanceCard()}<section class="image-upload-zone">${icon('image')}<h2>从一张图，找到相似馆藏</h2><p>上传完整器物或局部纹饰，框选想检索的区域。</p>${uploadLabels()}</section>
+  pages.imageSearch=()=>`<div class="page"><div class="lead">以图搜馆藏</div>${allowanceCard()}<section class="image-upload-zone">${icon('image')}<h2>从一张图，找到相似馆藏</h2><p>选择图片后直接检索，可在结果页调整主体区域。</p>${uploadLabels()}</section>
     <div class="image-error" role="alert">${e(state.error)}</div><p class="image-tip">支持 JPG、PNG、WebP，单张不超过 10 MB。普通用户每日可用 3 次，每次最多展示 20 条结果；会员每日可用 20 次。</p>
     <div class="divider"></div><h3>试试这些馆藏图片</h3><div class="image-try">${[['42229','瓶'],['42515','鸡缸杯'],['49358','碗']].map(([id,name])=>btn(`<img src="marks/assets/met-${id}-0.webp" alt="${name}">`,'visual-try','',`data-id="${id}" aria-label="用${name}检索"`)).join('')}</div></div>`;
 
@@ -61,19 +61,18 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
     if(key==='quality')return value==='不限'||(qualityRank[record.quality]??-1)>=(value==='仅看高清'?2:1);
     return !value.length||value.includes(record[key]);
   }));
-  const filterKeys={'分类':'category','朝代时期':'dynasty','国家/地区':'country','馆藏机构':'institution','清晰度':'quality'};
-  const dictionary=()=>({'分类':filterData['分类'],'朝代时期':filterData['朝代时期'],'国家/地区':['美国'],'馆藏机构':['The Metropolitan Museum of Art'],'清晰度':['不限','标清及以上','仅看高清']});
+  const filterKeys={'分类':'category','朝代时期':'dynasty','国家/地区':'country','馆藏机构':'institution'};
+  const dictionary=()=>({'分类':filterData['分类'],'朝代时期':filterData['朝代时期'],'国家/地区':['美国'],'馆藏机构':['The Metropolitan Museum of Art']});
   function filterBar(){
-    return `<div class="filter-row visual-filter-row">${Object.entries(filterKeys).map(([label,key])=>{
-      const value=state.filter[key],count=key==='quality'?(value==='不限'?0:1):value.length;
-      return btn(`${key==='quality'&&count?value:label}${count&&key!=='quality'?`(${count})`:''}⌄`,'filters',count?'visual-filter-active':'',`data-section="${label}"`);
-    }).join('')}</div>`;
+    const count=Object.values(filterKeys).reduce((total,key)=>total+state.filter[key].length,0);
+    return `<div class="visual-result-toolbar" aria-label="馆藏结果筛选">${btn(`${icon('filter')}筛选${count?`<small>${count}</small>`:''}`,'filters',`visual-filter-pill${count?' active':''}`,'data-section="分类"')}${[['标清及以上','标清及以上'],['仅看高清','仅高清']].map(([value,label])=>`<label class="visual-quality"><input type="checkbox" data-visual-quality="${value}" ${state.filter.quality===value?'checked':''}><span>${label}</span></label>`).join('')}</div>`;
   }
+  const selectedTags=()=>`<div class="selected-tags">${Object.values(filterKeys).flatMap(key=>state.filter[key].map(value=>btn(`${e(value)} ×`,'visual-remove-filter','secondary small',`data-key="${key}" data-value="${e(value)}" aria-label="移除${e(value)}"`))).join('')}</div>`;
   pages.imageResults=()=>{
     if(state.loading)return `<div class="page feature-loading"><div class="spinner"></div><h3>正在查找相似馆藏</h3><p>保留当前图片，稍候即可查看结果。</p></div>`;
     if(state.error)return `<div class="page empty"><h3>暂时无法完成检索</h3><p class="image-error">${e(state.error)}</p>${imageAllowance(getAccount()).remaining===0&&!getAccount().member?btn('查看会员权益','benefits','secondary block gap'):''}${btn('重新检索','visual-run','primary block gap')}${btn('重新选图','image-search','secondary block gap')}</div>`;
     const results=visibleResults();
-    return `<div class="page"><div class="visual-query"><img class="crop-preview" src="${e(state.cropImage)}" alt="当前检索区域"><div><h3>相似馆藏</h3><small>按图像相关程度排列</small></div>${btn('调整区域','visual-edit','secondary small')}</div>${filterBar()}
+    return `<div class="page"><div class="visual-query"><img class="crop-preview" src="${e(state.cropImage)}" alt="当前检索区域"><div><h3>相似馆藏</h3><small>按图像相关程度排列</small></div>${btn('调整区域','visual-edit','secondary small')}</div>${filterBar()}${selectedTags()}
       <div class="row between"><span class="caption">找到 ${results.length} 件馆藏</span>${btn('清除筛选','visual-reset','inline-link')}</div>
       ${!getAccount().member?'<p class="caption">普通用户每次最多展示 20 条结果。开通会员可查看完整结果。</p>':''}<div class="image-error" role="alert"></div>${results.length?`<div class="card-grid gap">${results.map(record=>`<button type="button" class="museum-card" data-action="visual-record" data-id="${record.id}"><img src="${e(imageUrlFor(record))}" alt="${e(record.title)}" loading="lazy"><div class="body"><strong class="clamp2">${e(record.title)}</strong><p class="clamp2">${e(record.institution)}</p><span class="tag">${e(record.dynasty)}</span> <span class="tag">${e(record.category)}</span>${record.quality?` <span class="tag">${record.quality}</span>`:''}</div></button>`).join('')}</div>`:
       `<div class="empty"><h3>暂无符合条件的馆藏</h3><p class="caption">清除筛选或换个区域再试。</p>${btn('清除筛选','visual-reset','secondary gap')}</div>`}<p class="caption gap">相似结果可作检索线索，藏品资料以馆藏原始记录为准。</p>${btn('重新选图','image-search','secondary block gap')}</div>`;
@@ -87,10 +86,10 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
 
   async function useFile(file) {
     if(!file)return;
-    if(!ensureLogin({kind:'page',page:'imageSearch'}))return;
+    if(!ensureLogin({kind:'image-search'}))return;
     const generation=++state.generation;
     state.error='';state.loading=false;
-    if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>10*1024*1024){state.error='请选择 10 MB 以内的 JPG、PNG 或 WebP 图片。';render();return;}
+    if(!/^image\/(jpeg|png|webp)$/.test(file.type)||file.size>10*1024*1024){state.error='请选择 10 MB 以内的 JPG、PNG 或 WebP 图片。';refreshUpload();return;}
     let bitmap;
     try {
       bitmap=await createImageBitmap(file);
@@ -100,14 +99,15 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
       const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);
       const image=canvas.toDataURL('image/jpeg',.88);
       if(generation!==state.generation)return;
-      state.image=image;state.crop={x:0,y:0,w:1,h:1};navigate('imageCrop');
-    }catch(error){state.error=error.message||'无法读取图片，请重新选择。';render();}
+      state.image=image;state.crop={x:0,y:0,w:1,h:1};await run();
+    }catch(error){state.error=error.message||'无法读取图片，请重新选择。';refreshUpload();}
     finally{bitmap?.close();}
   }
   async function run() {
     if(state.loading)return;
-    if(!ensureLogin({kind:'page',page:'imageSearch'}))return;
-    if(!state.image){navigate('imageSearch');return;}
+    if(!ensureLogin({kind:'image-search'}))return;
+    if(!state.image){actions['image-search']();return;}
+    closeModal();
     if(navigator.onLine===false){state.error='网络连接已断开，请恢复网络后重试。';navigate('imageResults');return;}
     const generation=++state.generation;
     const account=getAccount();let ticket,success=false;
@@ -136,7 +136,12 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
       if(generation===state.generation){state.loading=false;if(ui.page==='imageResults')render();}
     }
   }
-  actions['image-search']=()=>{state.generation++;state.loading=false;state.error='';if(ensureLogin({kind:'page',page:'imageSearch'}))navigate('imageSearch');};
+  function refreshUpload(){if(ui.modal?.type==='image-upload')renderModal();else render();}
+  actions['image-search']=()=>{state.generation++;state.loading=false;state.error='';if(ensureLogin({kind:'image-search'}))openModal('image-upload');};
+  actions['visual-filter-section']=element=>{ui.filterSection=element.dataset.section;ui.filterQuery='';renderModal();};
+  actions['visual-remove-filter']=element=>{const key=element.dataset.key;if(!Object.values(filterKeys).includes(key))return;state.filter[key]=state.filter[key].filter(value=>value!==element.dataset.value);render();};
+  actions['visual-pick-album']=()=>document.getElementById('visual-file')?.click();
+  actions['visual-pick-camera']=()=>document.getElementById('visual-camera')?.click();
   actions['visual-edit']=()=>navigate('imageCrop');
   actions['visual-full']=()=>{state.crop={x:0,y:0,w:1,h:1};state.error='';render();};
   actions['visual-center']=()=>{state.crop={x:.15,y:.15,w:.7,h:.7};state.error='';render();};
@@ -150,11 +155,12 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
     try{
       const records=await collections(),record=records.find(item=>String(item.id)===element.dataset.id);if(!record)return;
       if(generation!==state.generation)return;
-      state.image=imageUrlFor(record);state.error='';state.crop={x:0,y:0,w:1,h:1};navigate('imageCrop');
+      state.image=imageUrlFor(record);state.error='';state.crop={x:0,y:0,w:1,h:1};await run();
     }catch(error){toast(error.message);}
   };
   document.addEventListener('change',event=>{
     if(event.target.id==='visual-file'||event.target.id==='visual-camera')useFile(event.target.files[0]);
+    if(event.target.dataset.visualQuality){state.filter.quality=event.target.checked?event.target.dataset.visualQuality:'不限';render();}
   });
   let pointerStart;
   function position(event,stage){const box=stage.getBoundingClientRect();return {x:Math.max(0,Math.min(1,(event.clientX-box.left)/box.width)),y:Math.max(0,Math.min(1,(event.clientY-box.top)/box.height))};}
@@ -172,24 +178,27 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
   document.addEventListener('pointerup',()=>{pointerStart=null;});
   document.addEventListener('pointercancel',()=>{pointerStart=null;});
   return {
+    uploadSheet(){
+      return sheet('以图搜馆藏',`<div class="visual-upload-intro"><h3>从一张图，找到相似馆藏</h3><p class="caption">默认检索整张图片，可在结果页调整区域。</p></div><div class="visual-upload-choices"><button type="button" class="visual-upload-choice" data-action="visual-pick-album">${icon('image')}<strong>从相册选择</strong><small>选择已有图片</small></button><button type="button" class="visual-upload-choice" data-action="visual-pick-camera"><span class="camera-glyph" aria-hidden="true"></span><strong>拍照检索</strong><small>拍摄器物或纹饰</small></button></div><input class="image-file" id="visual-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传检索图片"><input class="image-file" id="visual-camera" type="file" accept="image/*" capture="environment" aria-label="拍照检索"><div class="image-error" role="alert">${e(state.error)}</div><p class="image-tip">支持 JPG、PNG、WebP，单张不超过 10 MB。</p>`,btn('取消','close','plain block')).replace('class="sheet"','class="sheet visual-upload-sheet"');
+    },
     openFilters(section){
-      ui.filterSection=section;ui.filterQuery='';
-      ui.draftFilters=Object.entries(state.filter).flatMap(([key,value])=>key==='quality'?[value]:value);
+      ui.filterSection=section in filterKeys?section:'分类';ui.filterQuery='';
+      ui.draftFilters=Object.values(filterKeys).flatMap(key=>state.filter[key]);
       openModal('filters');
     },
     filterSheet(){
       const section=ui.filterSection,values=dictionary()[section]||[],alpha=['国家/地区','馆藏机构'].includes(section);
       const option=value=>alpha?btn(`<span>${e(value)}</span><input type="checkbox" tabindex="-1" ${ui.draftFilters.includes(value)?'checked':''} aria-hidden="true">`,'filter-option','check-option',`data-value="${e(value)}"`):btn(e(value),'filter-option',ui.draftFilters.includes(value)?'active':'',`data-value="${e(value)}"`);
       const body=alpha?`<input id="filter-query" class="block" placeholder="搜索${section}" value="${e(ui.filterQuery)}" aria-label="搜索筛选项"><div class="gap">${values.filter(value=>value.toLowerCase().includes(ui.filterQuery.toLowerCase())).map(option).join('')||'<p class="caption gap">暂无匹配选项</p>'}</div>`:`<div class="filter-options">${values.map(option).join('')}</div>`;
-      return sheet(`选择${section}`,body,`<div class="button-row">${btn('重置本项','reset-filter','secondary')}${btn('查看结果','apply-filter')}</div>`);
+      const tabs=`<div class="visual-filter-tabs">${Object.keys(filterKeys).map(label=>btn(label,'visual-filter-section',section===label?'active':'',`data-section="${label}"`)).join('')}</div>`;
+      return sheet('筛选馆藏',tabs+body+`<p class="caption gap">已选 ${ui.draftFilters.length} 项 · 确认后应用</p>`,`<div class="button-row">${btn('重置本项','reset-filter','secondary')}${btn('查看结果','apply-filter')}</div>`);
     },
     toggleFilter(value){
-      if(ui.filterSection==='清晰度')ui.draftFilters=ui.draftFilters.filter(item=>!dictionary()['清晰度'].includes(item));
-      if(ui.filterSection==='清晰度'||!ui.draftFilters.includes(value))ui.draftFilters.push(value);
+      if(!ui.draftFilters.includes(value))ui.draftFilters.push(value);
       else ui.draftFilters=ui.draftFilters.filter(item=>item!==value);
       renderModal();
     },
-    resetFilterSection(){ui.draftFilters=ui.draftFilters.filter(value=>!dictionary()[ui.filterSection].includes(value));if(ui.filterSection==='清晰度')ui.draftFilters.push('不限');renderModal();},
-    applyFilters(){for(const [label,key] of Object.entries(filterKeys))state.filter[key]=key==='quality'?ui.draftFilters.find(value=>dictionary()[label].includes(value))||'不限':dictionary()[label].filter(value=>ui.draftFilters.includes(value));},
+    resetFilterSection(){ui.draftFilters=ui.draftFilters.filter(value=>!dictionary()[ui.filterSection].includes(value));renderModal();},
+    applyFilters(){for(const [label,key] of Object.entries(filterKeys))state.filter[key]=dictionary()[label].filter(value=>ui.draftFilters.includes(value));},
   };
 }
