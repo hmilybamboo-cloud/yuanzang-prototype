@@ -1,4 +1,5 @@
 import { readQuotaDownloadRecords } from './model.mjs?v=5';
+import { installAuctionAdmin } from './auction-admin.mjs';
 
 const content = document.querySelector('#content');
 const editor = document.querySelector('#editor');
@@ -131,6 +132,7 @@ function route() {
 }
 
 function render() {
+  if(auctionAdmin.render())return;
   const {page, libraryId} = route();
   document.querySelectorAll('[data-nav]').forEach(link => {
     if (link.dataset.nav === page) link.setAttribute('aria-current','page');
@@ -303,4 +305,5 @@ window.addEventListener('storage', event => {
   if (route().page === 'downloads' && event.key?.startsWith('yuancang-quota-download-log:')) downloadResults();
   if (!editor.open && route().page === 'libraries' && event.key === libraryStorageKey) render();
 });
+const auctionAdmin=installAuctionAdmin({content,editor,showNotice});
 render();

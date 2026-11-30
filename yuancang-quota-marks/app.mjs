@@ -1,5 +1,7 @@
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=5';
 import { reviewScenes } from './review-scenes.mjs';
+import { installAuctionPages } from './auction-ui.mjs';
+import { installVisualSearch } from './visual-search.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -87,13 +89,13 @@ function render(){
   quota(s);
   $('#app-header').innerHTML=header();$('#tabbar').innerHTML=tabbar();
   $('#screen').innerHTML=pages[ui.page]();
-  $('#review-links').innerHTML=[['home','01','原有首页'],['detail','02','藏品详情 · 图片下载'],['search','03','检索'],['profile','04','我的 · 账户入口'],['benefits','05','会员权益'],['marks','06','瓷器款识库'],...(hasPoints?[['points','07','积分中心与充值']]:[]),['downloads','08','下载记录'],['orders','09','我的订单']].map(([p,n,t])=>btn(`<small>${n}</small>${t}`,'review-page',ui.page===p?'selected':'',`data-page="${p}"`)).join('');
+  $('#review-links').innerHTML=[['home','01','原有首页'],['detail','02','藏品详情 · 图片下载'],['search','03','检索'],['profile','04','我的 · 账户入口'],['benefits','05','会员权益'],['marks','06','瓷器款识库'],...(hasPoints?[['points','07','积分中心与充值']]:[]),['downloads','08','下载记录'],['orders','09','我的订单'],['auctions','10','拍卖资讯'],['imageSearch','11','以图搜馆藏']].map(([p,n,t])=>btn(`<small>${n}</small>${t}`,'review-page',ui.page===p?'selected':'',`data-page="${p}"`)).join('');
   syncPanel();save();
 }
-const searchForm=(value='',placeholder='搜索藏品与档案')=>`<form class="searchbar" id="search-form">${icon('search')}<input id="query" name="query" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off" maxlength="120" aria-label="检索关键词"><button type="submit">搜索</button></form>`;
+const searchForm=(value='',placeholder='搜索藏品与档案')=>`<form class="searchbar" id="search-form">${icon('search')}<input id="query" name="query" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off" maxlength="120" aria-label="检索关键词"><button type="button" class="search-image" data-action="image-search" aria-label="以图搜馆藏">${icon('image')}</button><button type="submit">搜索</button></form>`;
 const tags=()=>ui.filters.length?`<div class="selected-tags">${ui.filters.map(t=>btn(`${esc(t)} ×`,'remove-filter','tag',`data-value="${esc(t)}"`)).join('')}</div>`:'';
 function cards(){return `<div class="card-grid">${items.slice(0,ui.loaded||4).map((c,i)=>`<button class="collection-card" data-action="item" data-index="${i}"><div class="media"><img src="${c.image}" alt="${esc(c.title)}"></div><div class="body"><strong class="clamp2">${c.title}</strong><span class="tag">瓷器</span></div></button>`).join('')}</div>`;}
-const benefitsRows=()=>[['藏品检索','有限结果','完整结果'],['藏品图片','预览图片','授权高清图'],['基本信息','摘要字段','完整资料'],['原始元数据','受限','可查看'],['档案与图书','摘要与简介','授权全文'],['款识库','每个图墙最多 20 个','完整浏览'],['每日免费图片','无免费额度','10 张'],['每月免费图片','无免费额度','最多 100 张'],...(hasPoints?[['额度外下载','按张计费','超出部分按张计费'],['额度外检索','1 积分 / 次','1 积分 / 次']]:[])].map(r=>`<div class="benefits-grid">${r.map(v=>`<span>${v}</span>`).join('')}</div>`).join('');
+const benefitsRows=()=>[['藏品检索','有限结果','完整结果'],['藏品图片','预览图片','授权高清图'],['基本信息','摘要字段','完整资料'],['原始元数据','受限','可查看'],['档案与图书','摘要与简介','授权全文'],['款识库','每个图墙最多 20 个','完整浏览'],['每日以图搜索','3 次','20 次'],['以图搜索结果','最多 20 条','完整结果'],['每日免费图片','无免费额度','10 张'],['每月免费图片','无免费额度','最多 100 张'],...(hasPoints?[['额度外下载','按张计费','超出部分按张计费'],['额度外检索','1 积分 / 次','1 积分 / 次']]:[])].map(r=>`<div class="benefits-grid">${r.map(v=>`<span>${v}</span>`).join('')}</div>`).join('');
 const menu=(label,action,extra='')=>btn(`<span>${label}</span><span class="row caption">${extra}${icon('chevron')}</span>`,action,'menu-row');
 const pages={
 marks:marksFrame,
@@ -233,7 +235,7 @@ function renderModal(){
   }else $('#overlay-root button')?.focus({preventScroll:true});
 }
 const filterData={'分类':['瓷器','书画','玉器','青铜器'],'朝代时期':['近现代','清','明','元','金','辽','宋','五代十国','唐','隋','魏晋南北朝','汉','秦','战国','春秋','周','商','夏','其他'],'国家/地区':['安和','北辰','东序','南溪','云岚'],'馆藏机构':['安和','北辰','东序','南溪','云岚'],'来源':['造办处活计档','清宫瓷器档','内务府奏销档'],'年号':['乾隆','雍正','康熙']};
-function filterSheet(){const f=ui.filterSection,values=filterData[f]||filterData['分类'],alpha=['国家/地区','馆藏机构'].includes(f);const opt=v=>btn(`<span>${v}</span><input type="checkbox" tabindex="-1" ${ui.draftFilters.includes(v)?'checked':''} aria-hidden="true">`,'filter-option','check-option',`data-value="${v}"`);const letters=['A','B','D','N','Y'];return sheet('选择'+f,`${alpha?`<input id="filter-query" class="block" placeholder="搜索${f}" value="${esc(ui.filterQuery)}" aria-label="搜索筛选项"><div class="alphabet-list gap"><div class="alphabet-index">${letters.map(l=>btn(l,'letter','',`data-letter="${l}"`)).join('')}</div><div id="filter-options">${values.map((v,i)=>v.includes(ui.filterQuery)?`<div id="letter-${letters[i]}"><div class="letter-heading">${letters[i]}</div>${opt(v)}</div>`:'').join('')||'<p class="caption gap">暂无匹配选项</p>'}</div></div>`:`<div class="filter-options">${values.map(v=>btn(v,'filter-option',ui.draftFilters.includes(v)?'active':'',`data-value="${v}"`)).join('')}</div>`}<p class="caption gap">已选 ${ui.draftFilters.length} 项 · 确认后应用到检索条件</p>`,`<div class="button-row">${btn('重置本项','reset-filter','secondary')}${btn('查看结果','apply-filter')}</div>`);}
+function filterSheet(){if(ui.page==='imageResults')return visualFeature.filterSheet();const f=ui.filterSection,values=filterData[f]||filterData['分类'],alpha=['国家/地区','馆藏机构'].includes(f);const opt=v=>btn(`<span>${v}</span><input type="checkbox" tabindex="-1" ${ui.draftFilters.includes(v)?'checked':''} aria-hidden="true">`,'filter-option','check-option',`data-value="${v}"`);const letters=['A','B','D','N','Y'];return sheet('选择'+f,`${alpha?`<input id="filter-query" class="block" placeholder="搜索${f}" value="${esc(ui.filterQuery)}" aria-label="搜索筛选项"><div class="alphabet-list gap"><div class="alphabet-index">${letters.map(l=>btn(l,'letter','',`data-letter="${l}"`)).join('')}</div><div id="filter-options">${values.map((v,i)=>v.includes(ui.filterQuery)?`<div id="letter-${letters[i]}"><div class="letter-heading">${letters[i]}</div>${opt(v)}</div>`:'').join('')||'<p class="caption gap">暂无匹配选项</p>'}</div></div>`:`<div class="filter-options">${values.map(v=>btn(v,'filter-option',ui.draftFilters.includes(v)?'active':'',`data-value="${v}"`)).join('')}</div>`}<p class="caption gap">已选 ${ui.draftFilters.length} 项 · 确认后应用到检索条件</p>`,`<div class="button-row">${btn('重置本项','reset-filter','secondary')}${btn('查看结果','apply-filter')}</div>`);}
 
 function beginDownload(){
   if(!ensureLogin({kind:'download'}))return;
@@ -323,10 +325,10 @@ const actions={
   logout:()=>{if(s.tasks.some(t=>['running','settling'].includes(t.status))){toast('请先停止下载或确认任务结算');return;}s.logged=false;s.authorized=false;render();},
   word:el=>{ui.queryDraft=el.dataset.word;ui.source='collection';submitSearch();},'confirm-search':()=>runSearch(true),'retry-search':submitSearch,'focus-search':()=>$('#query')?.focus(),
   source:el=>{ui.source=el.dataset.value;render();},'load-more':()=>{ui.loaded=8;const top=$('#screen').scrollTop;render();$('#screen').scrollTop=top;},
-  filters:el=>{ui.filterSection=el.dataset.section;ui.draftFilters=[...ui.filters];ui.filterQuery='';openModal('filters');},
-  'filter-option':el=>{const v=el.dataset.value;ui.draftFilters=ui.draftFilters.includes(v)?ui.draftFilters.filter(x=>x!==v):[...ui.draftFilters,v];const scroll=$('.sheet-body')?.scrollTop;renderModal();if($('.sheet-body'))$('.sheet-body').scrollTop=scroll;},
-  'reset-filter':()=>{ui.draftFilters=ui.draftFilters.filter(v=>!filterData[ui.filterSection].includes(v));renderModal();},
-  'apply-filter':()=>{ui.filters=[...ui.draftFilters];closeModal();render();if(ui.filters.length||ui.queryDraft.trim())submitSearch();},
+  filters:el=>{if(ui.page==='imageResults'){visualFeature.openFilters(el.dataset.section);return;}ui.filterSection=el.dataset.section;ui.draftFilters=[...ui.filters];ui.filterQuery='';openModal('filters');},
+  'filter-option':el=>{if(ui.page==='imageResults'){visualFeature.toggleFilter(el.dataset.value);return;}const v=el.dataset.value;ui.draftFilters=ui.draftFilters.includes(v)?ui.draftFilters.filter(x=>x!==v):[...ui.draftFilters,v];const scroll=$('.sheet-body')?.scrollTop;renderModal();if($('.sheet-body'))$('.sheet-body').scrollTop=scroll;},
+  'reset-filter':()=>{if(ui.page==='imageResults'){visualFeature.resetFilterSection();return;}ui.draftFilters=ui.draftFilters.filter(v=>!filterData[ui.filterSection].includes(v));renderModal();},
+  'apply-filter':()=>{if(ui.page==='imageResults'){visualFeature.applyFilters();closeModal();render();return;}ui.filters=[...ui.draftFilters];closeModal();render();if(ui.filters.length||ui.queryDraft.trim())submitSearch();},
   'remove-filter':el=>{ui.filters=ui.filters.filter(x=>x!==el.dataset.value);render();if(ui.filters.length||ui.queryDraft.trim())submitSearch();else{ui.searchCompleted=false;ui.noResults=false;render();}},
   letter:el=>$('#letter-'+el.dataset.letter)?.scrollIntoView({block:'nearest'}),
   reset:()=>resetScenario($('#scenario').value),settings:()=>$('.review-panel').classList.toggle('mobile-open'),
@@ -371,6 +373,8 @@ function applyReviewScene(id, wall) {
 const editionScenes=reviewScenes.filter(scene=>!scene.edition||scene.edition===edition);
 const sceneSelect=$('#review-scene');
 if(sceneSelect){sceneSelect.innerHTML='<option value="">选择本期页面 / 弹窗状态</option>'+editionScenes.map(v=>`<option value="${v.id}">${v.id} · ${v.title}</option>`).join('');sceneSelect.addEventListener('change',e=>applyReviewScene(e.target.value));}
+const auctionFeature=installAuctionPages({pages,actions,titles,navigate,render,toast,ui,btn});
+const visualFeature=installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,ensureLogin,sheet,openModal,renderModal,getAccount:()=>({logged:s.logged,member:s.logged&&s.member,userId:s.userId||'yuancang-current-user'})});
 const reviewParams=new URLSearchParams(location.search);
 if(reviewParams.has('capture')){
   document.body.classList.add('capture-mode');
@@ -382,3 +386,8 @@ if(reviewParams.has('scene')){
   const item=Number(reviewParams.get('item'));
   if(reviewParams.get('scene')==='detail'&&Number.isInteger(item)&&items[item]){ui.item=item;render();}
 }else render();
+if(reviewParams.get('scene')==='auctions'){
+  navigate('auctions',true);
+  auctionFeature.openLink(reviewParams.get('news'));
+}
+if(reviewParams.get('scene')==='image-search')navigate('imageSearch',true);
