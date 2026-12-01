@@ -1,9 +1,10 @@
+import {installDiscoveryOrganization} from './discovery-organization.mjs?v=20261201-org';
 import {arts,themeConfigs,fragments,books,richStories} from './discovery-data.mjs?v=20261201';
 import {escapeHtml as e,readNews,eventPhase,scheduleLabel} from './auction-model.mjs';
 
-export const entryIcon=name=>`<img class="entry-art entry-art-generated" src="assets/discovery/icons/${name}.png" alt="" width="192" height="192">`;
+export const entryIcon=name=>`<img class="entry-art entry-art-generated" src="assets/discovery/icons-green/${name}.png" alt="" width="192" height="192">`;
 
-export function installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,getAccount,ensureLogin}){
+export function installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,getAccount,ensureLogin,sheet,openModal,closeModal,renderModal}){
  const state={theme:'motifs',group:'全部',query:'',view:'wall',reverse:false,period:'全部',fragment:'m1',art:'peach',zoom:1,libraryQuery:'',libraryCategory:'全部',book:'pine',bookPage:1,bookZoom:1,story:'reading-images'};
  const savedKey='yuancang-library-saved-v1';
  const followed=()=>{try{const ids=JSON.parse(localStorage.getItem('yuancang-auction-bookmarks'));return Array.isArray(ids)?ids:[];}catch{return [];}};
@@ -57,9 +58,10 @@ export function installDiscovery({pages,actions,titles,navigate,render,toast,ui,
  actions['editorial-art']=el=>{state.art=el.dataset.art;navigate('sourceArt');};
  actions['rich-bookmark']=()=>{const ids=new Set(followed());ids.has(state.story)?ids.delete(state.story):ids.add(state.story);localStorage.setItem('yuancang-auction-bookmarks',JSON.stringify([...ids]));render();};
  actions['rich-share']=async()=>{const url=new URL(location.href);url.search='';url.searchParams.set('story',state.story);try{await navigator.clipboard.writeText(url.href);toast('已复制资讯链接');}catch{toast('无法复制链接，请重试');}};
- document.addEventListener('submit',event=>{const id=event.target.id;if(!['theme-search','wall-search','library-search'].includes(id))return;event.preventDefault();const q=String(new FormData(event.target).get('q')||'').trim();if(id==='library-search'){state.libraryQuery=q;render();}else{state.query=q;if(id==='theme-search')navigate('themeWall');else render();}});
+ document.addEventListener('submit',event=>{const id=event.target.id;if(!['theme-search','wall-search','library-search'].includes(id))return;event.preventDefault();const q=String(new FormData(event.target).get('q')||'').trim();if(id==='library-search'){state.libraryQuery=q;render();}else{state.query=q;if(id==='theme-search'){Object.assign(state,{major:'',minor:'',script:'',group:'全部',filters:{}});navigate('themeWall');}else render();}});
  document.addEventListener('change',event=>{if(event.target.id==='wall-period'){state.period=event.target.value;render();}if(event.target.id==='book-page-select')turnPage(Number(event.target.value));});
+ const organization=installDiscoveryOrganization({pages,actions,titles,navigate,render,ui,btn,icon,state,search,fragmentCard,fragmentImage,cover,bookRow,collectionBooks,sheet,openModal,closeModal,renderModal});
  const initialStory=new URLSearchParams(location.search).get('story');
  if(richStories.some(story=>story.id===initialStory)){state.story=initialStory;ui.page='richStory';}
- return {savedCount:()=>saved().filter(id=>books.some(book=>book.id===id)).length};
+ return {savedCount:()=>saved().filter(id=>books.some(book=>book.id===id)).length,filterSheet:organization.filterSheet};
 }

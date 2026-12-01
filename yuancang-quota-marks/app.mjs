@@ -1,7 +1,7 @@
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=5';
 import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261201';
-import { installDiscovery } from './discovery.mjs?v=20261201-icons';
+import { installDiscovery } from './discovery.mjs?v=20261201-org';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';
 
 const $ = s => document.querySelector(s);
@@ -228,6 +228,7 @@ function renderModal(){
   if(m.type==='login-rules')h=sheet('协议与隐私说明','<p>登录后可管理收藏、会员和下载记录。账户与下载状态保存在当前浏览器。</p>',btn('我已了解','close','primary block'));
   if(m.type==='filters')h=filterSheet();
   if(m.type==='image-upload')h=visualFeature.uploadSheet();
+  if(m.type==='theme-filters')h=discoveryFeature.filterSheet();
   if(m.type==='member-gate')h=sheet('高清浏览需要会员','<p>开通会员可查看授权高清图片与原始元数据。</p>',`<div class="button-row">${btn('取消','close','secondary')}${btn('查看会员权益','benefits')}</div>`,true);
   $('#overlay-root').innerHTML=h;$('#screen').inert=true;$('#tabbar').inert=true;$('#app-header').inert=true;
   if(m.type==='progress'){
@@ -378,7 +379,7 @@ const sceneSelect=$('#review-scene');
 if(sceneSelect){sceneSelect.innerHTML='<option value="">选择本期页面 / 弹窗状态</option>'+editionScenes.map(v=>`<option value="${v.id}">${v.id} · ${v.title}</option>`).join('');sceneSelect.addEventListener('change',e=>applyReviewScene(e.target.value));}
 const auctionFeature=installAuctionPages({pages,actions,titles,navigate,render,toast,ui,btn});
 const visualFeature=installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,ensureLogin,sheet,openModal,closeModal,renderModal,getAccount:()=>({logged:s.logged,member:s.logged&&s.member,userId:s.userId||'yuancang-current-user'})});
-const discoveryFeature=installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,ensureLogin,getAccount:()=>({logged:s.logged,member:s.logged&&s.member})});
+const discoveryFeature=installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,ensureLogin,sheet,openModal,closeModal,renderModal,getAccount:()=>({logged:s.logged,member:s.logged&&s.member})});
 const reviewParams=new URLSearchParams(location.search);
 if(reviewParams.has('capture')){
   document.body.classList.add('capture-mode');
