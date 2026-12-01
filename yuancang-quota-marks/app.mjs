@@ -1,7 +1,7 @@
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=5';
 import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261201';
-import { installDiscovery } from './discovery.mjs?v=20261201-org';
+import { installDiscovery } from './discovery.mjs?v=20261201-org2';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';
 
 const $ = s => document.querySelector(s);

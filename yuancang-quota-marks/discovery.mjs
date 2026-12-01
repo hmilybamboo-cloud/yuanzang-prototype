@@ -2,7 +2,7 @@ import {installDiscoveryOrganization} from './discovery-organization.mjs?v=20261
 import {arts,themeConfigs,fragments,books,richStories} from './discovery-data.mjs?v=20261201';
 import {escapeHtml as e,readNews,eventPhase,scheduleLabel} from './auction-model.mjs';
 
-export const entryIcon=name=>`<img class="entry-art entry-art-generated" src="assets/discovery/icons-green/${name}.png" alt="" width="192" height="192">`;
+export const entryIcon=name=>`<img class="entry-art entry-art-generated" src="assets/discovery/icons-green/${name}.png?v=20261201-org2" alt="" width="192" height="192">`;
 
 export function installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,getAccount,ensureLogin,sheet,openModal,closeModal,renderModal}){
  const state={theme:'motifs',group:'全部',query:'',view:'wall',reverse:false,period:'全部',fragment:'m1',art:'peach',zoom:1,libraryQuery:'',libraryCategory:'全部',book:'pine',bookPage:1,bookZoom:1,story:'reading-images'};
