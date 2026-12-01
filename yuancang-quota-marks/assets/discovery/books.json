@@ -1,0 +1,37 @@
+[
+  {
+    "id": "pine",
+    "title": "松石图像选",
+    "pages": 3,
+    "pdf": "assets/discovery/pine.pdf",
+    "images": [
+      "assets/discovery/pine-1.jpg",
+      "assets/discovery/pine-2.jpg",
+      "assets/discovery/pine-3.jpg"
+    ],
+    "description": "在山水作品中观察松树、山石与构图。"
+  },
+  {
+    "id": "writing",
+    "title": "书写图像选",
+    "pages": 2,
+    "pdf": "assets/discovery/writing.pdf",
+    "images": [
+      "assets/discovery/writing-1.jpg",
+      "assets/discovery/writing-2.jpg"
+    ],
+    "description": "从扇面书写观察字形与行间布局。"
+  },
+  {
+    "id": "ceramics",
+    "title": "陶瓷纹饰图像选",
+    "pages": 3,
+    "pdf": "assets/discovery/ceramics.pdf",
+    "images": [
+      "assets/discovery/ceramics-1.jpg",
+      "assets/discovery/ceramics-2.jpg",
+      "assets/discovery/ceramics-3.jpg"
+    ],
+    "description": "从完整器形走近花果与禽鸟纹饰。"
+  }
+]

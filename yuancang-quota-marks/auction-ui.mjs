@@ -1,4 +1,5 @@
 import {readNews,newsKey,eventPhase,dateLabel,scheduleLabel,escapeHtml as e,dateBoundary,safeWebUrl} from './auction-model.mjs';
+import {richStories} from './discovery-data.mjs?v=20261201';
 
 export function installAuctionPages({pages,actions,titles,navigate,render,toast,ui,btn}) {
   const state={tab:'active',kind:'全部',query:'',company:'',region:'',from:'',to:'',dateField:'start',savedOnly:false,recordId:'',limit:12};
@@ -32,6 +33,7 @@ export function installAuctionPages({pages,actions,titles,navigate,render,toast,
   }
 
   function newsCard(row) {
+    if(row.blocks)return btn(`<img src="${row.cover}" alt=""><span class="flex"><span class="tag">${row.label}</span><strong>${row.title}</strong><small>${row.summary}</small></span>`,'rich-story','rich-story-card',`data-id="${row.id}"`);
     const phase=eventPhase(row);
     const time=row.type==='征集送拍' ? row.standing?'常年征集':dateLabel(row.deadline,row.timezone) : scheduleLabel(row.start,row.end,row.timezone);
     return `<button type="button" class="auction-card" data-action="auction-open" data-id="${e(row.id)}"><div class="row between"><span class="tag">${e(row.type)}</span><span class="auction-phase ${phase.group==='ended'?'muted':''}">${phase.label}</span></div>
@@ -40,7 +42,7 @@ export function installAuctionPages({pages,actions,titles,navigate,render,toast,
       ${row.venue?`<p class="caption">${e(row.venue)}</p>`:''}<div class="auction-card-foot"><span>${e(readNews().sources.find(source=>source.id===row.sourceId)?.name||'原始来源')}</span><span>${row.timezone==='Asia/Shanghai'?'北京时间':'当地时间'} · 查看详情 ›</span></div></button>`;
   }
 
-  const favoriteNews=()=>saved().slice().reverse().map(id=>records().find(row=>row.id===id)).filter(Boolean);
+  const favoriteNews=()=>saved().slice().reverse().map(id=>records().find(row=>row.id===id)||richStories.find(row=>row.id===id)).filter(Boolean);
   const favorites=pages.favorites;
   pages.favorites=()=>favorites().replace('<div id="favorite-news"></div>',()=>{
     const rows=favoriteNews();
