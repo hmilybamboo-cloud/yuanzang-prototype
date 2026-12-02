@@ -30,6 +30,11 @@ export const books=[
  {id:'pine',title:'松石图像选',pages:3,images:3,category:'书画',description:'在山水作品中观察松树、山石与构图。'},
  {id:'writing',title:'书写图像选',pages:2,images:2,category:'书画',description:'从扇面书写观察字形与行间布局。'},
  {id:'ceramics',title:'陶瓷纹饰图像选',pages:3,images:3,category:'陶瓷',description:'从完整器形走近花果与禽鸟纹饰。'},
+ {id:'porcelain-forms',title:'陶瓷器形图像选',pages:2,images:2,category:'陶瓷',description:'从馆藏图像观察瓷器形制与比例。'},
+ {id:'porcelain-details',title:'陶瓷装饰图像选',pages:2,images:2,category:'陶瓷',description:'观察瓷器上的禽鸟及装饰。'},
+ {id:'painting-pines',title:'山水松林图像选',pages:2,images:2,category:'书画',description:'在山水画中观察松林与山石。'},
+ {id:'calligraphy-fan',title:'扇面书写图像选',pages:2,images:2,category:'书画',description:'观察扇面书写的章法。'},
+
 ];
 export const richStories=[
  {id:'reading-images',title:'图录阅读｜从整体走向局部',label:'图文',summary:'阅读图录时，先看完整器形，再将视线移向纹饰与细节。',cover:arts.peach.image,blocks:[{type:'text',text:'图录提供了观察器物的另一种路径。完整器形帮助理解比例与结构，局部图像则让枝叶、花果和笔触变得清晰。'},{type:'image',art:'peach',caption:'九桃天球瓶 · 馆藏资料图像'},{type:'text',text:'比较不同图片前，可以先核对图像来源、馆藏编号及拍摄部位；文字描述与图片应互相参照。'},{type:'image',art:'chicken',caption:'鸡缸杯 · 馆藏资料图像'}]},

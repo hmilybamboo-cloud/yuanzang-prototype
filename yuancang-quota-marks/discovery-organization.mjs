@@ -1,8 +1,8 @@
-import {arts,themeConfigs,fragments,books} from './discovery-data.mjs?v=20261201';
+import {arts,themeConfigs,fragments,books} from './discovery-data.mjs?v=20261205';
 import {scripts,librarySubjects,paintingTree,filterSchemas,fragmentMeta} from './discovery-taxonomy.mjs?v=20261201-org';
 import {escapeHtml as e} from './auction-model.mjs';
 
-export function installDiscoveryOrganization({pages,actions,titles,navigate,render,ui,btn,icon,state,search,fragmentCard,fragmentImage,cover,bookRow,collectionBooks,sheet,openModal,closeModal,renderModal}){
+export function installDiscoveryOrganization({pages,actions,titles,navigate,render,ui,btn,icon,state,search,fragmentCard,fragmentImage,cover,bookRow,collectionBooks,collections,sheet,openModal,closeModal,renderModal}){
  Object.assign(state,{major:'',minor:'',script:'',librarySubject:'全部图书',libraryDrawer:true,filters:{},draftFilters:{}});
  const baseTheme=pages.theme,baseWall=pages.themeWall;
  const metadata=f=>({...arts[f.art],...fragmentMeta(f)});
@@ -61,9 +61,9 @@ export function installDiscoveryOrganization({pages,actions,titles,navigate,rend
  actions['theme-filter-apply']=()=>{state.filters=structuredClone(state.draftFilters);closeModal();render();};
  actions['theme-filter-remove']=element=>{const {key,value}=element.dataset;state.filters[key]=(state.filters[key]||[]).filter(item=>item!==value);render();};
  // The subject drawer is independent of collection/single-book presentation type.
- const collectionRow=()=>btn(`${cover('馆藏图像资料集','collection',true)}<span class="flex"><span class="tag">图书集合 · 2 册</span><strong>馆藏图像资料集</strong><small class="caption">松石与书写 · 分册阅读</small></span>${icon('chevron')}`,'book-collection','library-book-row');
+ const collectionRow=c=>btn(`${cover(c.title,'collection',true)}<span class="flex"><span class="tag">图书集合 · ${c.ids.length} 册</span><strong>${c.title}</strong><small class="caption">${c.description}</small></span>${icon('chevron')}`,'book-collection','library-book-row',`data-id="${c.id}"`);
  const libraryEntries=()=>[
-  {kind:'图书集合',subject:'书画',title:'馆藏图像资料集',keywords:'馆藏图像资料集 松石 书写',html:collectionRow()},
+  ...collections.map(c=>({kind:'图书集合',subject:c.category,title:c.title,keywords:c.title+' '+c.description+' '+c.ids.map(id=>books.find(b=>b.id===id)?.title||'').join(' '),html:collectionRow(c)})),
   ...books.map(book=>({kind:'独立图书',subject:book.category,title:book.title,keywords:book.title+' '+book.description,html:bookRow(book)})),
  ].filter(row=>(state.librarySubject==='全部图书'||row.subject===state.librarySubject)&&row.keywords.includes(state.libraryQuery.trim()));
  pages.library=()=>{

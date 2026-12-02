@@ -43,3 +43,6 @@
 .invite-hero .invite-pitch{font-size:13px;line-height:1.85;color:#3f6660;max-width:none}
 .invite-hero .invite-code-label{margin-top:15px}
 .invite-hero .invite-pass-head h2{font-size:19px;white-space:nowrap}.invite-hero .invite-rule-link{white-space:nowrap;font-size:11px}.invite-hero .invite-pass-head{gap:4px}
+
+.invite-hero{background:linear-gradient(90deg,rgba(239,247,244,.99) 0%,rgba(239,247,244,.92) 50%,rgba(239,247,244,.42) 100%),url('assets/museum/met-42515-hd.webp') center 54%/cover no-repeat}
+.invite-campaign-hero{position:relative;isolation:isolate;overflow:hidden;min-height:220px;display:flex;flex-direction:column;justify-content:center;background:linear-gradient(90deg,rgba(21,62,58,.97) 0%,rgba(21,62,58,.85) 52%,rgba(21,62,58,.32) 100%),url('assets/discovery/met-45793.jpg') center center/cover no-repeat}
