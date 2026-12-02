@@ -1,9 +1,9 @@
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=5';
 import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261203a';
-import { installActivities } from './activity.mjs?v=20261204';
+import { installActivities } from './activity.mjs?v=20261206';
 import { installInvites } from './invite-ui.mjs?v=20261204';
-import { installDiscovery } from './discovery.mjs?v=20261205';
+import { installDiscovery } from './discovery.mjs?v=20261206';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';
 
 const $ = s => document.querySelector(s);
@@ -409,7 +409,7 @@ if(reviewParams.has('scene')){
   applyReviewScene(reviewParams.get('scene'),reviewParams.get('wall'));
   const item=Number(reviewParams.get('item'));
   if(reviewParams.get('scene')==='detail'&&Number.isInteger(item)&&items[item]){ui.item=item;render();}
-}else if(reviewParams.has('activity')){render();}
+}else if((reviewParams.has('activity')||reviewParams.has('activityStory'))){render();}
 else if(incomingInvite){navigate('inviteJoin',true);}
 else if(inviteFeature && reviewParams.get('view')==='invitation'){navigateAccount('invitation');}
 else if(inviteFeature && (reviewParams.has('campaign')||reviewParams.get('view')==='invite-campaign')){navigate('inviteCampaign',true);}
