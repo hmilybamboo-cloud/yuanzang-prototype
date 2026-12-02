@@ -27,3 +27,19 @@
 @media(max-width:360px){.invite-pass{padding:14px}.invite-summary strong{font-size:16px}.invite-ledger{padding:0 10px}.invite-record small{font-size:11px}}
 
 .invite-available{grid-column:1/-1;display:flex;justify-content:space-between;gap:8px;margin:12px 12px 0;padding-top:9px;border-top:1px solid var(--line);font-size:12px;color:#52677b}.invite-available b{color:#305d5d}
+
+.invite-hero{background:linear-gradient(135deg,#e9f5ef,#f5f7ee);border-color:#c8dbd1;padding:20px}
+.invite-hero h2{font:600 23px/1.4 "Songti SC","SimSun",serif}.invite-hero>p{font-size:13px;margin-top:8px;max-width:290px}
+.invite-reward-highlights{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;margin-top:15px;padding:12px 5px;border-radius:8px;background:#ffffffa8}
+.invite-reward-highlights span{text-align:center;min-width:0}.invite-reward-highlights strong,.invite-reward-highlights small{display:block}.invite-reward-highlights strong{font-size:17px;color:#2b625b}.invite-reward-highlights small{font-size:10px;color:#59746f}
+.invite-code-label{font-size:12px;color:#5a766e;margin-top:15px}.invite-code{font-size:25px;margin:0}
+.invite-campaign-link{background:transparent;color:#306c68;font-size:12px;min-height:30px;padding:4px 0;margin-top:7px}
+.invite-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}.invite-tabs button{padding:10px 3px;background:transparent;border-radius:0;font-size:14px;color:#667d8b}.invite-tabs button.active{border-bottom:2px solid #326e6b;color:#244d55;font-weight:600}
+.invite-campaign-hero{padding:30px 22px;color:#f7fbf8;border-radius:10px;background:linear-gradient(135deg,#194844,#3b746a)}.invite-campaign-hero span{font-size:12px;color:#c6ded2}.invite-campaign-hero h1{font:600 28px/1.5 "Songti SC","SimSun",serif;margin:12px 0}.invite-campaign-hero p{color:#d5e9df;font-size:13px}
+.invite-campaign-card p{line-height:1.8;margin-top:8px}.invite-campaign-card .invite-table{margin-top:8px}
+
+.invite-hero{background:linear-gradient(90deg,rgba(237,247,241,.98) 0%,rgba(237,247,241,.91) 55%,rgba(237,247,241,.35) 100%),url('assets/museum/met-53774-hd.webp') center 46%/cover no-repeat}
+.invite-hero:after{display:none}
+.invite-hero .invite-pitch{font-size:13px;line-height:1.85;color:#3f6660;max-width:none}
+.invite-hero .invite-code-label{margin-top:15px}
+.invite-hero .invite-pass-head h2{font-size:19px;white-space:nowrap}.invite-hero .invite-rule-link{white-space:nowrap;font-size:11px}.invite-hero .invite-pass-head{gap:4px}

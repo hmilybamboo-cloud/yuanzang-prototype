@@ -1,4 +1,4 @@
-import {installDiscoveryOrganization} from './discovery-organization.mjs?v=20261201-org';
+import {installDiscoveryOrganization} from './discovery-organization.mjs?v=20261204';
 import {arts,themeConfigs,fragments,books,richStories} from './discovery-data.mjs?v=20261201';
 import {escapeHtml as e,readNews,eventPhase,scheduleLabel} from './auction-model.mjs';
 
