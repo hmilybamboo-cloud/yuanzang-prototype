@@ -1,4 +1,4 @@
-import {read} from './activity.mjs?v=20261203a';
+import {read} from './activity.mjs?v=20261203b';
 import {escapeHtml as e} from './auction-model.mjs';
 const kinds={consignment:'送拍日历',preview:'拍卖预展',appraisal:'藏品问鉴'};
 const key='yuancang-activities-edits-v1';
