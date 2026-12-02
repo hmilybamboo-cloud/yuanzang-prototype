@@ -1,8 +1,9 @@
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=5';
 import { reviewScenes } from './review-scenes.mjs';
-import { installAuctionPages } from './auction-ui.mjs?v=20261201';
+import { installAuctionPages } from './auction-ui.mjs?v=20261203a';
+import { installActivities } from './activity.mjs?v=20261203a';
 import { installInvites } from './invite-ui.mjs?v=20261202i';
-import { installDiscovery } from './discovery.mjs?v=20261201-org2';
+import { installDiscovery } from './discovery.mjs?v=20261203a';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';
 
 const $ = s => document.querySelector(s);
@@ -94,13 +95,13 @@ function render(){
   quota(s);
   $('#app-header').innerHTML=header();$('#tabbar').innerHTML=tabbar();
   $('#screen').innerHTML=pages[ui.page]();
-  $('#review-links').innerHTML=[['home','01','原有首页'],['detail','02','藏品详情 · 图片下载'],['search','03','检索'],['profile','04','我的 · 账户入口'],['benefits','05','会员权益'],['marks','06','瓷器款识库'],...(hasPoints?[['points','07','积分中心与充值']]:[]),['downloads','08','下载记录'],['orders','09','我的订单'],['auctions','10','拍卖资讯'],['imageSearch','11','以图搜馆藏'],['library','12','元藏图书馆'],['theme','13','专题图像'],...(!hasPoints?[['invitation','14','我的邀请码']]:[])].map(([p,n,t])=>btn(`<small>${n}</small>${t}`,'review-page',ui.page===p?'selected':'',`data-page="${p}"`)).join('');
+  $('#review-links').innerHTML=[['home','01','原有首页'],['detail','02','藏品详情 · 图片下载'],['search','03','检索'],['profile','04','我的 · 账户入口'],['benefits','05','会员权益'],['marks','06','瓷器款识库'],...(hasPoints?[['points','07','积分中心与充值']]:[]),['downloads','08','下载记录'],['orders','09','我的订单'],['activities','10','收藏活动'],['library','12','元藏图书馆'],...(!hasPoints?[['invitation','14','我的邀请码']]:[])].map(([p,n,t])=>btn(`<small>${n}</small>${t}`,'review-page',ui.page===p?'selected':'',`data-page="${p}"`)).join('');
   syncPanel();save();
 }
-const searchForm=(value='',placeholder='搜索藏品与档案')=>`<form class="searchbar" id="search-form">${icon('search')}<input id="query" name="query" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off" maxlength="120" aria-label="检索关键词"><button type="button" class="search-image" data-action="image-search" aria-label="以图搜馆藏"><span class="search-image-badge">以图搜图</span>${icon('image')}</button><button type="submit">搜索</button></form>`;
+const searchForm=(value='',placeholder='搜索藏品与档案')=>`<form class="searchbar" id="search-form">${icon('search')}<input id="query" name="query" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off" maxlength="120" aria-label="检索关键词"><button type="submit">搜索</button></form>`;
 const tags=()=>ui.filters.length?`<div class="selected-tags">${ui.filters.map(t=>btn(`${esc(t)} ×`,'remove-filter','tag',`data-value="${esc(t)}"`)).join('')}</div>`:'';
 function cards(){return `<div class="card-grid">${items.slice(0,ui.loaded||4).map((c,i)=>`<button class="collection-card" data-action="item" data-index="${i}"><div class="media"><img src="${c.image}" alt="${esc(c.title)}"></div><div class="body"><strong class="clamp2">${c.title}</strong><span class="tag">瓷器</span></div></button>`).join('')}</div>`;}
-const benefitsRows=()=>[['藏品检索','有限结果','完整结果'],['藏品图片','预览图片','授权高清图'],['基本信息','摘要字段','完整资料'],['原始元数据','受限','可查看'],['档案与图书','摘要与简介','授权全文'],['款识库','每个图墙最多 20 个','完整浏览'],['每日以图搜索','3 次','20 次'],['以图搜索结果','最多 20 条','完整结果'],['每日免费图片','无免费额度','10 张'],['每月免费图片','无免费额度','最多 100 张'],...(hasPoints?[['额度外下载','按张计费','超出部分按张计费'],['额度外检索','1 积分 / 次','1 积分 / 次']]:[])].map(r=>`<div class="benefits-grid">${r.map(v=>`<span>${v}</span>`).join('')}</div>`).join('');
+const benefitsRows=()=>[['藏品检索','有限结果','完整结果'],['藏品图片','预览图片','授权高清图'],['基本信息','摘要字段','完整资料'],['原始元数据','受限','可查看'],['档案与图书','摘要与简介','授权全文'],['款识库','每个图墙最多 20 个','完整浏览'],['每日免费图片','无免费额度','10 张'],['每月免费图片','无免费额度','最多 100 张'],...(hasPoints?[['额度外下载','按张计费','超出部分按张计费'],['额度外检索','1 积分 / 次','1 积分 / 次']]:[])].map(r=>`<div class="benefits-grid">${r.map(v=>`<span>${v}</span>`).join('')}</div>`).join('');
 const menu=(label,action,extra='')=>btn(`<span>${label}</span><span class="row caption">${extra}${icon('chevron')}</span>`,action,'menu-row');
 const pages={
 marks:marksFrame,
@@ -108,7 +109,7 @@ home:()=>`<div class="page"><div class="row between"><strong class="heading">元
 list:()=>listPage(false),search:()=>listPage(true),archives:()=>listPage(false,true),
 detail:()=>{const c=current();return `<div class="page"><div class="detail-photo small-gap"><img src="${ui.image===0?c.image:items[(ui.item+1)%8].image}" alt="${esc(c.title)}">${btn(`${icon('zoom','white')} 查看大图`,'viewer','button-with-icon')}</div><div class="thumbnails">${['整体','补充视图'].map((l,i)=>btn(`<img src="${i===0?c.image:items[(ui.item+1)%8].image}" alt=""><span>${l}</span>`,'thumb',`thumb ${ui.image===i?'selected':''}`,`data-index="${i}"`)).join('')}</div><h2 class="title">${c.title}</h2><div class="button-row gap">${btn(`${icon('bookmark',s.saved.includes(c.id)?'selected':'unselected')}${s.saved.includes(c.id)?'已收藏':'收藏'}`,'favorite','secondary button-with-icon')}${btn(`${icon('share')}分享`,'share','button-with-icon')}</div><button class="download-entry" data-action="download"><div class="row">${downloadIcon}<div><strong>图片下载</strong><div class="caption">选择需要的原始图片 · 单张不超过 50MB</div></div></div>${icon('chevron')}</button><div class="tabs">${btn('基本信息','detail-tab',ui.detailTab==='basic'?'active':'','data-tab="basic"')}${btn('元数据','detail-tab',ui.detailTab==='metadata'?'active':'','data-tab="metadata"')}</div>${ui.detailTab==='basic'?`<div class="fields">${kv('名称',esc(c.title))}${kv('分类','瓷器')}</div>`:s.member?`<div class="fields"><p class="caption">暂无原始元数据</p></div>`:gate('开通会员查看原始元数据')}<p class="caption gap">AI 辅助翻译内容请以原始元数据核对。</p></div>`;},
 viewer:()=>`<div class="viewer"><div class="caption">${ui.image+1} / 2</div><div class="viewer-image"><img style="width:${ui.zoom*100}%" src="${ui.image===0?current().image:items[(ui.item+1)%8].image}" alt="藏品大图"></div><div>${btn('－','zoom-out')}${btn('复位','zoom-reset')}${btn('＋','zoom-in')}</div>${btn('上一张','prev-image')}${btn('下一张','next-image')}<p class="caption">缩放后可滑动查看</p></div>`,
-profile:()=>`<div class="page">${s.logged?`<div class="panel row"><div class="avatar">${icon('user')}</div><div class="flex"><h3>${esc(s.inviteName||'元藏用户')}</h3><p class="caption">${s.member?'元藏会员':'注册用户'}</p></div>${btn(icon('chevron'),'membership','icon-button','aria-label="会员权益"')}</div>${hasPoints?`<div class="asset-card"><div class="row between"><span class="caption">我的元藏积分</span>${btn('充值','recharge','secondary small')}</div><div class="balance">${fmt(s.balance)} <small>积分</small></div>${btn('收支明细 ›','points','inline-link')}</div>`:''}<div class="panel gap">${menu('我的订单','orders',hasPoints?'会员订阅 · 积分充值':'会员订阅')}${menu('我的收藏','favorites',(s.saved.length+auctionFeature.savedCount()+discoveryFeature.savedCount())+' 项')}${menu('我的会员','membership')}${!hasPoints?menu('我的邀请码','invitation','邀请奖励'):''}</div>${btn('退出登录','logout','plain block gap')}`:`<div class="panel"><h2>欢迎来到元藏</h2><p class="caption gap">登录后保存收藏，管理${hasPoints?'下载、积分和订单':'下载和会员订单'}。</p>${btn('登录 / 注册','login','primary block gap')}</div>`}</div>`,
+profile:()=>`<div class="page">${s.logged?`<div class="panel row"><div class="avatar">${icon('user')}</div><div class="flex"><h3>${esc(s.inviteName||'元藏用户')}</h3><p class="caption">${s.member?'元藏会员':'注册用户'}</p></div>${btn(icon('chevron'),'membership','icon-button','aria-label="会员权益"')}</div>${hasPoints?`<div class="asset-card"><div class="row between"><span class="caption">我的元藏积分</span>${btn('充值','recharge','secondary small')}</div><div class="balance">${fmt(s.balance)} <small>积分</small></div>${btn('收支明细 ›','points','inline-link')}</div>`:''}<div class="panel gap">${menu('我的订单','orders',hasPoints?'会员订阅 · 积分充值':'会员订阅')}${menu('我的收藏','favorites',(s.saved.length+activityFeature.savedCount()+discoveryFeature.savedCount())+' 项')}${menu('我的会员','membership')}${!hasPoints?menu('我的邀请码','invitation','邀请奖励'):''}</div>${btn('退出登录','logout','plain block gap')}`:`<div class="panel"><h2>欢迎来到元藏</h2><p class="caption gap">登录后保存收藏，管理${hasPoints?'下载、积分和订单':'下载和会员订单'}。</p>${btn('登录 / 注册','login','primary block gap')}</div>`}</div>`,
 benefits:()=>`<div class="page"><div class="lead">元藏会员</div><p class="caption gap">从看见器物，到核对完整资料。</p><div class="panel gap"><div class="benefits-grid header"><span>权益</span><span>注册用户</span><span>元藏会员</span></div>${benefitsRows()}</div><div class="notice gap">会员每日可免费下载 10 张、每月最多 100 张。${hasPoints?'下载优先使用免费额度，超出部分按张扣积分。普通注册用户可使用积分下载。':'普通注册用户开通会员后可下载。今日或本月额度用完后，需等对应额度恢复。'}</div><p class="caption gap">图片与全文仍受来源授权范围限制。</p></div><div class="sticky-action">${btn(s.member?'查看我的会员':'查看会员套餐',s.member?'membership':'plans')}</div>`,
 membership:()=>`<div class="page"><div class="panel"><span class="tag green">${s.member?'会员有效':'注册用户'}</span><div class="lead gap">${s.member?'我的元藏会员':'探索元藏会员'}</div><p class="caption small-gap">${s.member?'查看可用额度和会员权益':'订阅会员，获取完整资料与更多免费下载权益'}</p><div class="divider"></div></div><section class="panel gap member-quota-card" aria-label="使用额度"><div class="row between"><h3>使用额度</h3>${btn('使用规则','agreement','secondary small')}</div><section class="member-quota-block" aria-label="下载额度"><h4>图片下载</h4>${quotaCounts(s.remaining,s.monthlyRemaining)}${kv('会员额度上限','每日 10 张 / 每月 100 张')}<p class="caption gap">${quotaNotice()}</p></section><div id="membership-image-quota"></div></section><div class="panel gap">${menu('会员权益','benefits')}${menu('我的订单','orders')}${menu('下载记录','downloads')}${hasPoints?menu('积分充值','recharge'):''}</div></div><div class="sticky-action">${btn(s.member?'手动续费':'订阅会员','plans')}</div>`,
 plans:()=>`<div class="page"><div class="lead">选择元藏会员</div>${[['monthly','月会员',30,'30 天'],['yearly','年会员',298,'365 天']].map(([id,title,price,duration])=>btn(`<div class="row between"><strong>${title}</strong><span class="circle-check">${ui.plan===id?'✓':''}</span></div><div class="plan-price">¥${price}</div><p class="caption">${duration} · 每日免费 10 张 · 每月最多 100 张<br>高清大图 · 完整资料 · 授权全文<br>款识库完整浏览</p>`,'plan',`panel plan ${ui.plan===id?'active':''}`,`data-value="${id}"`)).join('')}<p class="caption gap">${hasPoints?'下载先用免费额度，超出部分按张扣积分。':'日额度或月额度用完后，需等待对应额度恢复。'}</p>${btn('对比会员权益','benefits','plain block gap')}</div><div class="sticky-action">${btn('确认套餐，查看订单','checkout')}</div>`,
@@ -122,7 +123,7 @@ task:()=>taskPage(),
 login:()=>`<div class="page"><div class="lead gap">欢迎来到元藏</div><p class="caption gap">登录后可查看下载记录和${hasPoints?'积分与订单':'会员权益'}。</p><div class="panel gap"><div class="avatar">${icon('user')}</div><label class="agreement-check"><input type="checkbox" id="login-agreement"><span>我已阅读并同意用户协议与隐私说明</span></label>${btn('登录并继续','login-confirm','primary block gap','id="login-submit" disabled')}${!hasPoints?btn('使用好友邀请码注册','invite-register','plain block small'):''}${btn('查看协议与隐私说明','login-rules','plain block small')}</div></div>`,
 agreement:()=>`<div class="page"><h2>${hasPoints?'元藏积分与下载说明':'图片下载规则'}</h2>${rules()}</div>`,
 library:()=>`<div class="page"><h2>元藏图书馆</h2>${empty('暂无可阅图书','请稍后再来查看。',btn('返回首页','home','secondary'))}</div>`,
-favorites:()=>{const tabs=[['collection','藏品'],['archive','档案'],['book','图书'],['news','资讯']];const content=ui.favoritesTab==='news'?'<div id="favorite-news"></div>':ui.favoritesTab==='archive'?empty('暂无收藏的档案','收藏的档案将在这里展示。',btn('浏览档案','archives','secondary')):ui.favoritesTab==='book'?'<div id="favorite-books"></div>':s.saved.length?s.saved.map(id=>{const i=items.findIndex(c=>c.id===id);if(i<0)return '';return btn(`<img class="task-thumb" src="${items[i].image}" alt=""><span class="flex">${esc(items[i].title)}</span>${icon('chevron')}`,'item','row block gap',`data-index="${i}"`);}).join(''):empty('暂无收藏的藏品','在藏品详情点击收藏，登录后即可保存。',btn('浏览馆藏','list','secondary'));return `<div class="page"><h2>我的收藏</h2><div class="tabs gap" role="tablist" aria-label="收藏分类">${tabs.map(([value,label])=>btn(label,'favorites-tab',ui.favoritesTab===value?'active':'',`data-value="${value}" role="tab" aria-selected="${ui.favoritesTab===value}"`)).join('')}</div>${content}</div>`;},
+favorites:()=>{const tabs=[['collection','藏品'],['archive','档案'],['book','图书'],['news','活动']];const content=ui.favoritesTab==='news'?'<div id="favorite-news"></div>':ui.favoritesTab==='archive'?empty('暂无收藏的档案','收藏的档案将在这里展示。',btn('浏览档案','archives','secondary')):ui.favoritesTab==='book'?'<div id="favorite-books"></div>':s.saved.length?s.saved.map(id=>{const i=items.findIndex(c=>c.id===id);if(i<0)return '';return btn(`<img class="task-thumb" src="${items[i].image}" alt=""><span class="flex">${esc(items[i].title)}</span>${icon('chevron')}`,'item','row block gap',`data-index="${i}"`);}).join(''):empty('暂无收藏的藏品','在藏品详情点击收藏，登录后即可保存。',btn('浏览馆藏','list','secondary'));return `<div class="page"><h2>我的收藏</h2><div class="tabs gap" role="tablist" aria-label="收藏分类">${tabs.map(([value,label])=>btn(label,'favorites-tab',ui.favoritesTab===value?'active':'',`data-value="${value}" role="tab" aria-selected="${ui.favoritesTab===value}"`)).join('')}</div>${content}</div>`;},
 };
 function gate(text){return `<div class="lock-gate">${icon('lock')}<strong>${text}</strong>${btn('查看会员权益','benefits','primary small')}</div>`;}
 function listPage(isSearch=false,archives=false){
@@ -231,6 +232,7 @@ function renderModal(){
   if(m.type==='rules')h=sheet('元藏积分使用说明',rules(),btn('我已了解','close','primary block'));
   if(m.type==='login-rules')h=sheet('协议与隐私说明','<p>登录后可管理收藏、会员和下载记录。账户与下载状态保存在当前浏览器。</p>',btn('我已了解','close','primary block'));
   if(m.type==='filters')h=filterSheet();
+  if(m.type==='activity-filter')h=activityFeature.filterSheet();
   if(m.type==='invite-share')h=inviteFeature.shareSheet();
   if(m.type==='image-upload')h=visualFeature.uploadSheet();
   if(m.type==='theme-filters')h=discoveryFeature.filterSheet();
@@ -385,12 +387,15 @@ function applyReviewScene(id, wall) {
     document.body.dataset.captureReady='true';
   });
 }
-const editionScenes=reviewScenes.filter(scene=>!scene.edition||scene.edition===edition);
+const editionScenes=reviewScenes.filter(scene=>(!scene.edition||scene.edition===edition)&&!['image-search'].includes(scene.id));
 const sceneSelect=$('#review-scene');
 if(sceneSelect){sceneSelect.innerHTML='<option value="">选择本期页面 / 弹窗状态</option>'+editionScenes.map(v=>`<option value="${v.id}">${v.id} · ${v.title}</option>`).join('');sceneSelect.addEventListener('change',e=>applyReviewScene(e.target.value));}
 const auctionFeature=installAuctionPages({pages,actions,titles,navigate,render,toast,ui,btn});
-const visualFeature=installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,ensureLogin,sheet,openModal,closeModal,renderModal,getAccount:()=>({logged:s.logged,member:s.logged&&s.member,userId:s.userId||'yuancang-current-user'})});
+const visualFeature=null;
 const discoveryFeature=installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,ensureLogin,sheet,openModal,closeModal,renderModal,getAccount:()=>({logged:s.logged,member:s.logged&&s.member})});
+const activityFeature=installActivities({pages,actions,titles,navigate,render,toast,ui,btn,ensureLogin,sheet,openModal,closeModal});
+const previousFavorites=pages.favorites;
+pages.favorites=()=>previousFavorites().replace('<div id="favorite-news"></div>',activityFeature.favorites());
 const inviteFeature=hasPoints?null:installInvites({pages,actions,titles,ui,btn,menu,kv,navigate,navigateAccount,render,toast,openModal,sheet,getAccount:()=>s,
   startFriend:(id,name)=>{if(s.inviteId!==id)s=initial('paid',edition);s.logged=true;s.inviteId=id;s.inviteName=name;s.userId=id;save();}
 });
@@ -404,7 +409,8 @@ if(reviewParams.has('scene')){
   applyReviewScene(reviewParams.get('scene'),reviewParams.get('wall'));
   const item=Number(reviewParams.get('item'));
   if(reviewParams.get('scene')==='detail'&&Number.isInteger(item)&&items[item]){ui.item=item;render();}
-}else if(incomingInvite){navigate('inviteJoin',true);}
+}else if(reviewParams.has('activity')){render();}
+else if(incomingInvite){navigate('inviteJoin',true);}
 else if(inviteFeature && reviewParams.get('view')==='invitation'){navigateAccount('invitation');}
 else if(inviteFeature && reviewParams.get('view')==='invite-rules'){navigate('inviteRules',true);}
 else render();
@@ -412,4 +418,4 @@ if(reviewParams.get('scene')==='auctions'){
   navigate('auctions',true);
   auctionFeature.openLink(reviewParams.get('news'));
 }
-if(reviewParams.get('scene')==='image-search')actions['image-search']();
+

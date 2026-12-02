@@ -43,12 +43,6 @@ export function installAuctionPages({pages,actions,titles,navigate,render,toast,
   }
 
   const favoriteNews=()=>saved().slice().reverse().map(id=>records().find(row=>row.id===id)||richStories.find(row=>row.id===id)).filter(Boolean);
-  const favorites=pages.favorites;
-  pages.favorites=()=>favorites().replace('<div id="favorite-news"></div>',()=>{
-    const rows=favoriteNews();
-    return rows.length?`<div class="favorite-news-list"><p class="caption small-gap">已收藏 ${rows.length} 条资讯</p>${rows.map(row=>`<section class="favorite-news-item">${newsCard(row)}<div class="favorite-news-actions">${btn('取消收藏','auction-unsave','inline-link',`data-id="${e(row.id)}" aria-label="取消收藏：${e(row.title)}"`)}</div></section>`).join('')}</div>`:`<div class="empty"><h3>暂无收藏的资讯</h3><p class="caption">关注的拍卖资讯会同步保存在这里。</p>${button('浏览拍卖资讯','auctions')}</div>`;
-  });
-
   pages.auctions=()=>{
     const all=records(), results=listResults();
     const count=[state.company,state.region,state.from,state.to].filter(Boolean).length;
