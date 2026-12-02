@@ -63,10 +63,11 @@ export function purchase(state,user,plan,order,at=Date.now()) {
   if(state.orders.some(o=>o.id===order)) return;
   if(!state.people[user] || !['monthly','annual'].includes(plan)) throw Error('会员订单信息有误');
   const renewal=state.orders.some(o=>o.user===user);
+  const firstOfPlan=!state.orders.some(o=>o.user===user && o.plan===plan);
   state.orders.push({id:order,user,plan,at,renewal});
   state.grants.push({id:'P-'+order,user,order,reason:'paid',at,ms:(plan==='annual'?365:30)*DAY});
   const from=state.people[user].from;
-  if(from) state.grants.push({id:'R-'+order,user:from,friend:user,order,reason:plan+(renewal?'Renew':''),at,ms:plan==='annual'?calendarMonths(at,1):3*DAY});
+  if(from && firstOfPlan) state.grants.push({id:'R-'+order,user:from,friend:user,order,reason:plan,at,ms:plan==='annual'?calendarMonths(at,1):3*DAY});
 }
 export function receiveRefund(state,orderId,at=Date.now()) {
   const order=state.orders.find(o=>o.id===orderId);
@@ -95,15 +96,13 @@ export function seed(now=Date.now()) {
   const base=t.getTime()-8*3600000, at=n=>base+n*DAY;
   const state={people:{[owner]:{name:'元藏用户'},[regular]:{name:'元藏用户'}},grants:[],orders:[]};
   register(state,'YZ8M35','青禾',owner,at(-62));
-  purchase(state,'YZ8M35','monthly','YC100826',at(-58));
-  receiveRefund(state,'YC100826',at(-51));
   purchase(state,'YZ8M35','monthly','YC101142',at(-25));
   receiveRefund(state,'YC101142',at(-23));
   register(state,'YZ5W16','松庭',owner,at(-13));
   purchase(state,owner,'monthly','YC101697',at(-7));
   purchase(state,'YZ5W16','annual','YC101730',at(-6));
   register(state,'YZ7N89','云舟',owner,at(-2));
-  purchase(state,'YZ8M35','monthly','YC101965',at(-1));
+  purchase(state,'YZ8M35','annual','YC101965',at(-1));
   return state;
 }
 export function readInvites() {
