@@ -1,5 +1,5 @@
 import {escapeHtml as e} from './auction-model.mjs';
-const parts=await Promise.all([0,1,2,3].map(i=>fetch(new URL('./activity-data-'+i+'.json',import.meta.url)).then(r=>r.json()));
+const parts=await Promise.all([0,1,2,3].map(i=>fetch(new URL('./activity-data-'+i+'.json',import.meta.url)).then(r=>r.json())));
 const data={...parts[0],events:parts.flatMap(p=>p.events)};
 const names={consignment:'送拍日历',preview:'拍卖预展',appraisal:'藏品问鉴'};
 const periods={scheduled:'待举办',ongoing:'进行中',ended:'已结束',canceled:'已取消'};
