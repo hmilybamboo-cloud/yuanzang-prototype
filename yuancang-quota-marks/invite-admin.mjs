@@ -1,4 +1,4 @@
-import {inviteKey,readInvites,changeInvites,receiveRefund,escapeText as e,balances,reasons,duration,returnedLabel,grantLabel,dateTime,rewardStatus,refundNote} from './invite-model.mjs?v=20261202i';
+import {inviteKey,readInvites,changeInvites,receiveRefund,escapeText as e,balances,reasons,duration,returnedLabel,grantLabel,dateTime,rewardStatus,refundNote} from './invite-model.mjs?v=20261207';
 
 const tabs={rewards:'奖励明细',relations:'邀请关系',refunds:'退款记录'};
 const fresh=()=>({q:'',kind:'',status:'',from:'',to:''});
@@ -17,7 +17,7 @@ export function installInviteAdmin({content,showNotice}) {
     document.querySelectorAll('[data-nav]').forEach(a=>{if(a.dataset.nav==='invites')a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
     const s=readInvites(),rows=s.grants.filter(g=>g.reason!=='paid'),relations=Object.entries(s.people).filter(([,p])=>p.from);
     const metrics=[['已绑定好友',relations.length],['已发放奖励',rows.length],['已退款奖励',rows.filter(g=>g.refund).length]];
-    content.innerHTML='<div class="invite-admin-page"><div class="page-head"><div><h1>邀请奖励管理</h1><p>按邀请关系、会员订单查询奖励发放与退款收回记录。</p></div><a class="button" href="./?view=invite-rules" target="_blank" rel="noopener">查看活动规则 ↗</a></div><div class="news-metrics">'+metrics.map(([k,v])=>'<div class="panel"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><div class="news-admin-tabs">'+Object.entries(tabs).map(([k,v])=>'<a class="button '+(k===current?'selected':'')+'" href="#invites/'+k+'">'+v+'</a>').join('')+'</div><section class="panel"><form class="filters invite-admin-filters" id="invite-search"><label class="invite-query">关键词<input name="q" value="'+e(filters.q)+'" placeholder="昵称、邀请码或订单号"></label>'+(current==='relations'?'':'<label>奖励来源<select name="kind">'+options(Object.values(reasons),filters.kind)+'</select></label>')+(current==='rewards'?'<label>奖励状态<select name="status">'+options(['已到账','已用完','退款失效'],filters.status)+'</select></label>':'')+'<label>开始日期<input name="from" type="date" value="'+e(filters.from)+'"></label><label>结束日期<input name="to" type="date" value="'+e(filters.to)+'"></label><button class="button primary">查询</button><button type="button" class="button" data-inv-action="reset">重置</button></form><div id="invite-results"></div></section></div>';
+    content.innerHTML='<div class="invite-admin-page"><div class="page-head"><div><h1>邀请奖励管理</h1><p>按邀请关系、会员订单查询奖励发放与退款收回记录。</p></div><a class="button" href="./?view=invite-rules" target="_blank" rel="noopener">查看活动规则 ↗</a></div><div class="news-metrics">'+metrics.map(([k,v])=>'<div class="panel"><small>'+k+'</small><strong>'+v+'</strong></div>').join('')+'</div><div class="news-admin-tabs">'+Object.entries(tabs).map(([k,v])=>'<a class="button '+(k===current?'selected':'')+'" href="#invites/'+k+'">'+v+'</a>').join('')+'</div><section class="panel"><form class="filters invite-admin-filters" id="invite-search"><label class="invite-query">关键词<input name="q" value="'+e(filters.q)+'" placeholder="昵称、邀请码或订单号"></label>'+(current==='relations'?'':'<label>奖励来源<select name="kind">'+options(Object.values(reasons),filters.kind)+'</select></label>')+(current==='rewards'?'<label>奖励状态<select name="status">'+options(['已到账','已用完','退款已处理'],filters.status)+'</select></label>':'')+'<label>开始日期<input name="from" type="date" value="'+e(filters.from)+'"></label><label>结束日期<input name="to" type="date" value="'+e(filters.to)+'"></label><button class="button primary">查询</button><button type="button" class="button" data-inv-action="reset">重置</button></form><div id="invite-results"></div></section></div>';
     const matches=fields=>fields.join(' ').toLowerCase().includes(filters.q.trim().toLowerCase());
     const inRange=at=>{const day=dateTime(at).slice(0,10);return (!filters.from||day>=filters.from)&&(!filters.to||day<=filters.to);};
     let headers,records,dates;
@@ -27,7 +27,7 @@ export function installInviteAdmin({content,showNotice}) {
     }else{
       const refunded=current==='refunds',at=g=>refunded?g.refund.at:g.at;
       dates=refunded?'退款':'发放';
-      headers=['邀请人 / 受邀好友','奖励来源 / 订单号','原始奖励',refunded?'实际收回':'状态',dates+'时间','操作'];
+      headers=['邀请人 / 受邀好友','奖励来源 / 订单号','原始奖励',refunded?'实际扣除':'状态',dates+'时间','操作'];
       const userBalances=new Map();
       function status(g){if(!userBalances.has(g.user))userBalances.set(g.user,balances(s,g.user));return rewardStatus(g,userBalances.get(g.user).get(g.id));}
       records=rows.filter(g=>(!refunded||g.refund)&&matches([s.people[g.user].name,s.people[g.friend].name,g.user,g.friend,g.order,g.id])&&(!filters.kind||reasons[g.reason]===filters.kind)&&(!filters.status||status(g)===filters.status)&&inRange(at(g))).sort((a,b)=>at(b)-at(a)).map(g=>'<tr><td>'+e(s.people[g.user].name)+'<small>邀请了 '+e(s.people[g.friend].name)+'</small></td><td>'+reasons[g.reason]+'<small>'+e(g.order||'注册绑定')+'</small></td><td>'+grantLabel(g)+'</td><td class="'+(g.refund?'invite-negative':'')+'">'+(refunded?returnedLabel(g):status(g))+'</td><td>'+dateTime(at(g))+'</td><td>'+btn('查看详情','record',g.id)+'</td></tr>');
@@ -43,7 +43,7 @@ export function installInviteAdmin({content,showNotice}) {
     const s=readInvites(),r=s.grants.find(g=>g.id===id && g.reason!=='paid');if(!r)return;
     const left=balances(s,r.user).get(id);
     const fields=pair('邀请人',s.people[r.user].name+' · '+r.user)+pair('受邀好友',s.people[r.friend].name+' · '+r.friend)+pair('奖励来源',reasons[r.reason])+pair('奖励编号',r.id)+pair('原始奖励',grantLabel(r))+pair('奖励状态',rewardStatus(r,left))+pair('发放时间',dateTime(r.at))+(r.order?pair('订阅订单',r.order):'');
-    const refund=r.refund?'<section class="invite-admin-refund"><h3>退款记录</h3><dl class="invite-admin-pairs">'+pair('退款成功时间',dateTime(r.refund.at))+pair('失效原因','受邀好友订阅订单已退款')+pair('实际收回',returnedLabel(r))+'</dl><small>'+refundNote(r)+'。</small></section>':'';
+    const refund=r.refund?'<section class="invite-admin-refund"><h3>退款记录</h3><dl class="invite-admin-pairs">'+pair('退款成功时间',dateTime(r.refund.at))+pair('扣减原因','受邀好友订阅订单已退款')+pair('实际扣除',returnedLabel(r))+'</dl><small>'+refundNote(r)+'。</small>'+(r.refund.allocations?.length?'<h3>扣减来源</h3><dl class="invite-admin-pairs">'+r.refund.allocations.map(a=>{const source=s.grants.find(g=>g.id===a.id);return pair((source?reasons[source.reason]:'奖励')+' · '+a.id,duration(a.ms));}).join('')+'</dl>':'')+'</section>':'';
     show('奖励详情','<dl class="invite-admin-pairs">'+fields+'</dl>'+refund,r.order&&!r.refund?btn('登记退款成功','confirm-refund',r.id):'');
   }
   function relation(id){
@@ -54,7 +54,9 @@ export function installInviteAdmin({content,showNotice}) {
   function confirmRefund(id){
     const s=readInvites(),r=s.grants.find(g=>g.id===id && g.reason!=='paid' && g.order);if(!r)return;
     if(r.refund){record(id);return;}
-    show('登记订单退款结果','<p>请确认该笔订单已退款成功。登记后将立即更新邀请人的奖励明细。</p><dl class="invite-admin-pairs">'+pair('订单号',r.order)+pair('邀请人',s.people[r.user].name)+pair('原始奖励',grantLabel(r))+pair('预计收回',duration(balances(s,r.user).get(id)))+'</dl><p class="muted">按退款登记时该笔奖励尚余的时长结算。邀请人自购会员、注册奖励和其他订单奖励均予保留。</p>','<button class="button" data-inv-action="record" data-id="'+e(id)+'">返回</button><button class="button primary" data-inv-action="refund" data-id="'+e(id)+'">确认退款已成功</button>');
+    const available=balances(s,r.user);
+    const rewardBalance=s.grants.filter(g=>g.user===r.user&&g.reason!=='paid').reduce((sum,g)=>sum+(available.get(g.id)||0),0);
+    show('登记订单退款结果','<p>请确认该笔订单已退款成功。登记后将立即更新邀请人的奖励明细。</p><dl class="invite-admin-pairs">'+pair('订单号',r.order)+pair('邀请人',s.people[r.user].name)+pair('原始奖励',grantLabel(r))+pair('预计扣除',duration(Math.min(r.ms,rewardBalance)))+'</dl><p class="muted">从邀请人的全部剩余奖励中扣除该笔订单原奖励时长，余额不足扣除全部剩余奖励。邀请人自购会员时长不受影响。</p>','<button class="button" data-inv-action="record" data-id="'+e(id)+'">返回</button><button class="button primary" data-inv-action="refund" data-id="'+e(id)+'">确认退款已成功</button>');
   }
   async function click(event){
     const el=event.target.closest('[data-inv-action]');if(!el)return;

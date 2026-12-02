@@ -2,7 +2,7 @@ import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availa
 import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261203a';
 import { installActivities } from './activity.mjs?v=20261206b';
-import { installInvites } from './invite-ui.mjs?v=20261204';
+import { installInvites } from './invite-ui.mjs?v=20261207';
 import { installDiscovery } from './discovery.mjs?v=20261206';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';
 

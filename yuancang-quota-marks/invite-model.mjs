@@ -20,7 +20,7 @@ function calendarMonths(start,count) {
   return date.getTime()-offset-start;
 }
 // Between events, paid membership is used first, then reward time in grant order.
-// Every slice has its own balance. A refund closes only the slices of its order.
+// Paid time is separate. New refunds deduct from recorded reward balances in grant order.
 export function balances(state,user,until=Date.now()) {
   const entries=state.grants.filter(g=>g.user===user && g.at<=until);
   const events=entries.flatMap(g=>[{at:g.at,g},...(g.refund && g.refund.at<=until?[{at:g.refund.at,g,close:true}]:[])]);
@@ -40,13 +40,19 @@ export function balances(state,user,until=Date.now()) {
   }
   for(const e of events) {
     consume(e.at);
-    if(e.close) result.set(e.g.id,0);
+    if(e.close) {
+      if(e.g.refund.allocations) {
+        for(const allocation of e.g.refund.allocations) {
+          result.set(allocation.id,Math.max(0,(result.get(allocation.id)||0)-allocation.ms));
+        }
+      } else result.set(e.g.id,0);
+    }
     else {result.set(e.g.id,e.g.ms);(e.g.reason==='paid'?paid:rewards).push(e.g.id);}
   }
   consume(until);
   return result;
 }
-export function rewardStatus(row,left) {return row.refund?'退款失效':left>0?'已到账':'已用完';}
+export function rewardStatus(row,left) {return row.refund?'退款已处理':left>0?'已到账':'已用完';}
 export function register(state,user,name,from,at=Date.now()) {
   if(!state.people[from] || user===from) throw Error('请填写有效的好友邀请码');
   if(state.people[user]) throw Error('此账户已注册，无法重复绑定');
@@ -68,8 +74,19 @@ export function receiveRefund(state,orderId,at=Date.now()) {
   if(order.refundedAt) return;
   if(at<order.at) throw Error('退款时间不能早于支付时间');
   for(const g of state.grants.filter(g=>g.order===orderId)) {
-    const left=balances(state,g.user,at).get(g.id)??0;
-    g.refund={at,returned:left};
+    const left=balances(state,g.user,at);
+    if(g.reason==='paid') {
+      g.refund={at,returned:left.get(g.id)||0};
+      continue;
+    }
+    let remaining=g.ms;
+    const allocations=[];
+    for(const reward of state.grants.filter(item=>item.user===g.user && item.reason!=='paid' && item.at<=at).sort((a,b)=>a.at-b.at)) {
+      const amount=Math.min(remaining,left.get(reward.id)||0);
+      if(amount>0){allocations.push({id:reward.id,ms:amount});remaining-=amount;}
+      if(!remaining)break;
+    }
+    g.refund={at,returned:g.ms-remaining,allocations};
   }
   order.refundedAt=at;
 }
@@ -105,7 +122,7 @@ export function myRewards(state,person) {
   return state.grants.filter(g=>g.user===person && g.reason!=='paid').sort((a,b)=>b.at-a.at);
 }
 export const invited = (state,person) => Object.entries(state.people).filter(([,p])=>p.from===person).sort((a,b)=>b[1].at-a[1].at);
-export const refundNote = row => row.refund.returned===0?'退款时该笔奖励已用完或已失效':'未使用的奖励时长已收回';
+export const refundNote = row => row.refund.returned===0?'退款时没有可扣除的奖励时长':row.refund.allocations?'已从全部剩余奖励时长中扣除':'按当时规则收回的奖励时长';
 export function totals(rows) {
   const months=rows.filter(r=>grantLabel(r)==='1 个月').length, days=(rows.length-months)*3;
   return [months && months+' 个月',days && days+' 天'].filter(Boolean).join(' + ') || '0 天';
