@@ -1,7 +1,7 @@
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=5';
 import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261203a';
-import { installActivities } from './activity.mjs?v=20261212';
+import { installActivities } from './activity.mjs?v=20261214';
 import { installInvites } from './invite-ui.mjs?v=20261210';
 import { installDiscovery } from './discovery.mjs?v=20261208';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';

@@ -8,13 +8,14 @@ const stories=[
  {id:'story-painting',title:'在山水之间，细看松石',tag:'图文 · 藏品',summary:'从山石、树木和留白，走近一幅山水画。',art:'enjoy',paragraphs:['山水画中的松树、山石和水面共同构成画面的节奏。','从局部回到完整画面，可以更清楚地观察构图与空间关系。']}
 ];
 const names={consignment:'送拍日历',preview:'拍卖预展',appraisal:'藏品问鉴'};
-const periods={scheduled:'待举办',ongoing:'进行中',ended:'已结束',canceled:'已取消'};
+const periods={scheduled:'待举办',ongoing:'进行中',ended:'已结束',canceled:'已结束'};
 const storage='yuancang-activities-edits-v1',savedKey='yuancang-activities-favorites-v1';
 export const read=()=>{let changes={};try{changes=JSON.parse(localStorage.getItem(storage)||'{}')}catch{}return data.events.map(x=>({...x,...changes[x.id]}));};
 const saved=()=>{try{return JSON.parse(localStorage.getItem(savedKey)||'[]')}catch{return []}};
 const write=ids=>localStorage.setItem(savedKey,JSON.stringify(ids));
-const label=x=>x.validity_type==='year_round'?({accepting:'受理中',unknown:'受理待核',paused:'暂停受理',withdrawn:'已停止受理'}[x.availability_state]||'常年有效'):x.occurrence_state==='planned'?'按计划举办':periods[x.status]||'待核';
-const when=x=>x.validity_type==='year_round'?'常年有效':x.start_date?(x.end_date&&x.end_date!==x.start_date?x.start_date+' 至 '+x.end_date:x.start_date):x.end_date?'截至 '+x.end_date:'日期待核';
+export const activityStatus=x=>x.validity_type==='year_round'?'长期有效':periods[x.status]||'待举办';
+export const activityDate=x=>x.validity_type==='year_round'?'长期有效':x.start_date&&x.end_date?x.start_date+' 至 '+x.end_date:x.start_date?x.start_date+' 至 待定':x.end_date?'开始待定 至 '+x.end_date:'日期待定';
+const label=activityStatus,when=activityDate;
 const place=x=>x.mode==='online'?'全国线上':x.city||x.province||'现场';
 const history=x=>['ended','canceled'].includes(x.status)||x.availability_state==='withdrawn';
 const details=(k,v)=>v?'<div class="kv"><span>'+k+'</span><span>'+e(v)+'</span></div>':'';
@@ -50,7 +51,7 @@ export function installActivities({pages,actions,titles,navigate,render,toast,ui
  return '<article class="page activity-page activity-story-detail"><div class="activity-detail-heading"><span class="tag green">'+story.tag+'</span><h2>'+e(story.title)+'</h2><p>元藏 · 图像阅读</p></div><figure class="activity-story-cover"><img src="'+art.image+'" alt="'+e(art.title)+'"></figure><section class="panel activity-content">'+story.paragraphs.map(t=>'<p>'+e(t)+'</p>').join('')+(story.video?'<video class="activity-video" controls playsinline poster="'+art.image+'" src="'+story.video+'"></video>':'')+'<h3>相关藏品</h3><button class="activity-collection-card" data-action="editorial-art" data-art="'+story.art+'"><img src="'+art.image+'" alt=""><span><strong>'+e(art.title)+'</strong><small>'+e(art.period)+' · 大都会艺术博物馆</small><small>查看藏品 ›</small></span></button></section><div class="button-row">'+btn(marked?'已收藏 ✓':'收藏资讯','activity-story-save','secondary')+btn('分享','activity-story-share','secondary')+'</div></article>';};
  pages.activityList=()=>{
   const f=current(),rows=read().filter(x=>matches(x,f)).sort(sort);
-  return '<div class="page activity-page"><form class="searchbar" id="activity-query"><input name="q" value="'+e(f.q)+'" placeholder="活动、机构或场馆"><button>搜索</button></form><div class="activity-toolbar">'+btn('☷ 筛选','activity-filter','secondary small')+'<span>'+e([f.province,f.city,f.mode==='online'?'线上':f.mode==='onsite'?'现场':'',f.from,f.to].filter(Boolean).join(' · ')||'全国 · 全部方式')+'</span></div><div class="activity-tabs">'+[['current','当前全部'],['week','未来 7 天'],...(category==='consignment'?[['ever','常年有效']]:[]),['history','历史记录']].map(([k,v])=>btn(v,'activity-view',f.view===k?'active':'','data-value="'+k+'"')).join('')+'</div><div class="row between"><h3>'+names[category]+'</h3><span class="caption">'+rows.length+' 条</span></div>'+(rows.length?rows.slice(0,f.limit).map(card).join(''):'<div class="empty"><h3>当前条件下暂无已收录的活动</h3>'+btn('清除筛选','activity-reset','secondary')+'</div>')+(rows.length>f.limit?btn('查看更多','activity-more','secondary block'):'')+'</div>';
+  return '<div class="page activity-page"><form class="searchbar" id="activity-query"><input name="q" value="'+e(f.q)+'" placeholder="活动、机构或场馆"><button>搜索</button></form><div class="activity-toolbar">'+btn('☷ 筛选','activity-filter','secondary small')+'<span>'+e([f.province,f.city,f.mode==='online'?'线上':f.mode==='onsite'?'现场':'',f.from,f.to].filter(Boolean).join(' · ')||'全国 · 全部方式')+'</span></div><div class="activity-tabs">'+[['current','当前全部'],['week','未来 7 天'],...(category==='consignment'?[['ever','长期有效']]:[]),['history','历史记录']].map(([k,v])=>btn(v,'activity-view',f.view===k?'active':'','data-value="'+k+'"')).join('')+'</div><div class="row between"><h3>'+names[category]+'</h3><span class="caption">'+rows.length+' 条</span></div>'+(rows.length?rows.slice(0,f.limit).map(card).join(''):'<div class="empty"><h3>当前条件下暂无已收录的活动</h3>'+btn('清除筛选','activity-reset','secondary')+'</div>')+(rows.length>f.limit?btn('查看更多','activity-more','secondary block'):'')+'</div>';
  };
  pages.activityDetail=()=>{
  const x=read().find(r=>r.id===selected&&!r.hidden);if(!x)return '<div class="page empty"><h3>该活动暂不可查看</h3>'+btn('返回收藏活动','activities','secondary')+'</div>';
