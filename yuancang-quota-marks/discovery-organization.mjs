@@ -61,7 +61,7 @@ export function installDiscoveryOrganization({pages,actions,titles,navigate,rend
  actions['theme-filter-apply']=()=>{state.filters=structuredClone(state.draftFilters);closeModal();render();};
  actions['theme-filter-remove']=element=>{const {key,value}=element.dataset;state.filters[key]=(state.filters[key]||[]).filter(item=>item!==value);render();};
  // The subject drawer is independent of collection/single-book presentation type.
- const collectionRow=c=>btn(`${cover(c.title,'collection',true)}<span class="flex"><strong>${c.title}</strong><small class="caption">作者：${c.author||'元藏专题编选'}</small><small class="caption library-description">${c.description||'暂无内容简介'}</small></span>${icon('chevron')}`,'book-collection','library-book-row',`data-id="${c.id}"`);
+ const collectionRow=c=>btn(`${cover(c.title,'collection',true)}<span class="flex"><strong>${c.title}</strong><small class="caption">共 ${c.ids.length} 册</small><small class="caption">作者：${c.author||'元藏专题编选'}</small></span>${icon('chevron')}`,'book-collection','library-book-row',`data-id="${c.id}"`);
  const libraryEntries=()=>[
   ...collections.map(c=>({kind:'图书集合',subject:c.category,title:c.title,keywords:c.title+' '+c.description+' '+c.ids.map(id=>books.find(b=>b.id===id)?.title||'').join(' '),html:collectionRow(c)})),
   ...books.map(book=>({kind:'独立图书',subject:book.category,title:book.title,keywords:book.title+' '+book.description,html:bookRow(book)})),
