@@ -3,7 +3,7 @@ import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261203a';
 import { installActivities } from './activity.mjs?v=20261214';
 import { installInvites } from './invite-ui.mjs?v=20261210';
-import { installDiscovery } from './discovery.mjs?v=20261215';
+import { installDiscovery } from './discovery.mjs?v=20261216';
 import { installVisualSearch } from './visual-search.mjs?v=20261130-3';
 
 const $ = s => document.querySelector(s);
