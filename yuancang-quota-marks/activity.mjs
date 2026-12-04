@@ -19,7 +19,7 @@ export const activityDate=x=>x.validity_type==='year_round'?'长期有效':x.sta
 const label=activityStatus,when=activityDate;
 const place=x=>x.mode==='online'?'全国线上':x.city||x.province||'现场';
 const history=x=>['ended','canceled'].includes(x.status)||x.availability_state==='withdrawn';
-const details=(k,v)=>v?'<div class="kv"><span>'+k+'</span><span>'+e(v)+'</span></div>':'';
+const details=(k,v)=>v?'<div class="kv '+(['报名／到访说明','携带要求','品类','业务联系方式','到访说明','最近变更'].includes(k)?'activity-long-field':'')+'"><span>'+k+'</span><span>'+String(v).split(/[；;]/).map(e).join('；\n')+'</span></div>':'';
 export function installActivities({pages,actions,titles,navigate,render,toast,ui,btn,ensureLogin,sheet,openModal,closeModal}) {
  let category='consignment',selected='',draft=null,storyId='';
  const state={consignment:{},preview:{},appraisal:{}};
@@ -56,7 +56,7 @@ export function installActivities({pages,actions,titles,navigate,render,toast,ui
  };
  pages.activityDetail=()=>{
  const x=read().find(r=>r.id===selected&&!r.hidden);if(!x)return '<div class="page empty"><h3>该活动暂不可查看</h3>'+btn('返回收藏活动','activities','secondary')+'</div>';
- let paras=(x.body||x.sheet_intro||x.excerpt||'').split('\n').filter(Boolean).map(t=>'<p>'+e(t)+'</p>').join('');const images=String(x.images||'').split('\n').map(t=>t.trim()).filter(url=>/^https:\/\//i.test(url)).map(url=>'<figure class="activity-media"><img src="'+e(url)+'" alt="活动图文"></figure>').join('');
+ let paras=(x.body||x.sheet_intro||x.excerpt||'').split('\n').filter(Boolean).map(t=>'<p>'+String(t).split(/[；;]/).map(e).join('；<br>')+'</p>').join('');const images=String(x.images||'').split('\n').map(t=>t.trim()).filter(url=>/^https:\/\//i.test(url)).map(url=>'<figure class="activity-media"><img src="'+e(url)+'" alt="活动图文"></figure>').join('');
  const marked=saved().includes(x.id);
  const publisher=x.sheet_publisher||x.publisher;
  const official=x.source_url&&publisher&&/^https:\/\//i.test(x.source_url)?'<a class="activity-official" href="'+e(x.source_url)+'" target="_blank" rel="noopener noreferrer"><span><strong>发布机构原文</strong><small>'+e(publisher)+'</small></span><span>查看原文 ↗</span></a>':'<div class="activity-official unavailable"><span><strong>发布机构原文</strong><small>'+e(publisher||'发布机构未提供')+' · 暂无可用原文链接</small></span></div>';
