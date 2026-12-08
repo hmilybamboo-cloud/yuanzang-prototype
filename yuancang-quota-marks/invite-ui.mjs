@@ -15,7 +15,7 @@ export function installInvites({pages,actions,titles,ui,btn,menu,kv,navigate,nav
     return '<svg class="invite-qr" viewBox="0 0 '+(n+8)+' '+(n+8)+'" role="img" aria-label="好友邀请二维码" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="#fff"/><path d="'+parts.join('')+'" fill="#153949"/></svg>';
   }
   const empty=(title,note)=>'<div class="invite-empty"><strong>'+title+'</strong><p>'+note+'</p></div>';
-  const badge=(label,refund=false)=>label==='已用完'?'':'<span class="invite-status '+(refund?'reversed':'')+'">'+label+'</span>';
+  const badge=(label,refund=false)=>'<span class="invite-status '+(refund?'reversed':'')+'">'+(label==='已用完'?'已到账':label)+'</span>';
   function row(r,state,left) {
     return '<button class="invite-record" data-action="invite-record" data-id="'+e(r.id)+'"><span><strong>'+reasons[r.reason]+'</strong><small>'+e(state.people[r.friend].name)+' · '+dateTime(r.at)+'</small>'+(r.refund?'<small class="invite-refunded">订单已退款 · 实际扣除 '+returnedLabel(r)+'</small>':'')+'</span><span class="invite-right"><b>+'+grantLabel(r)+'</b>'+badge(rewardStatus(r,left.get(r.id)),!!r.refund)+'</span></button>';
   }
