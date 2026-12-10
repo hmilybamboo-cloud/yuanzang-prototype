@@ -1,5 +1,5 @@
 import { readQuotaDownloadRecords } from './model.mjs?v=5';
-import { installInviteAdmin } from './invite-admin.mjs?v=20261210-refund';
+import { installInviteAdmin } from './invite-admin.mjs?v=20261210-no-renewal';
 import { installActivityAdmin } from './activity-admin.mjs?v=20261222';
 import { installAuctionAdmin } from './auction-admin.mjs';
 
