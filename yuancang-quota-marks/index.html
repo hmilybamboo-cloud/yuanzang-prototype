@@ -9,7 +9,13 @@
   <link rel="stylesheet" href="new-features.css?v=20261201-org2">
   <link rel="stylesheet" href="discovery.css?v=20261201-org2">
   <link rel="stylesheet" href="discovery-organization.css?v=20261216">
-</head>
+<style>
+.home-renewed .searchbar:has(.search-image){container-type:inline-size}
+@container(max-width:305px){
+.home-renewed .searchbar:has(.search-image)>img:first-child{display:none}
+.home-renewed .searchbar:has(.search-image) input{padding-inline:2px;font-size:12px}
+}
+</style></head>
 <body>
   <aside class="review-nav">
     <div class="brand">元藏<span>全球博物馆通鉴</span></div>
@@ -45,6 +51,6 @@
     <button class="review-button" data-action="reset">重置体验状态</button>
     <div class="inspector" id="inspector"></div>
   </aside>
-  <script type="module" src="app.mjs?v=20261217-visual"></script>
+  <script type="module" src="app.mjs?v=20261217-search-text"></script>
 </body>
 </html>
