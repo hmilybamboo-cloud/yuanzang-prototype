@@ -98,10 +98,10 @@ function render(){
   $('#review-links').innerHTML=[['home','01','原有首页'],['detail','02','藏品详情 · 图片下载'],['search','03','检索'],['profile','04','我的 · 账户入口'],['benefits','05','会员权益'],['marks','06','瓷器款识库'],...(hasPoints?[['points','07','积分中心与充值']]:[]),['downloads','08','下载记录'],['orders','09','我的订单'],['activities','10','收藏活动'],['library','12','元藏图书馆'],...(!hasPoints?[['invitation','14','我的邀请码']]:[])].map(([p,n,t])=>btn(`<small>${n}</small>${t}`,'review-page',ui.page===p?'selected':'',`data-page="${p}"`)).join('');
   syncPanel();save();
 }
-const searchForm=(value='',placeholder='搜索藏品与档案')=>`<form class="searchbar" id="search-form">${icon('search')}<input id="query" name="query" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off" maxlength="120" aria-label="检索关键词"><button type="submit">搜索</button></form>`;
+const searchForm=(value='',placeholder='搜索藏品与档案')=>`<form class="searchbar" id="search-form">${icon('search')}<input id="query" name="query" value="${esc(value)}" placeholder="${placeholder}" autocomplete="off" maxlength="120" aria-label="检索关键词">${!hasPoints&&ui.page!=='archives'?'<button type="button" class="search-image" data-action="image-search" aria-label="以图搜图"><span class="search-image-badge">以图搜图</span><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#245e8a" stroke-width="1.65" stroke-linejoin="round"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="4"/></svg></button>':''}<button type="submit">搜索</button></form>`;
 const tags=()=>ui.filters.length?`<div class="selected-tags">${ui.filters.map(t=>btn(`${esc(t)} ×`,'remove-filter','tag',`data-value="${esc(t)}"`)).join('')}</div>`:'';
 function cards(){return `<div class="card-grid">${items.slice(0,ui.loaded||4).map((c,i)=>`<button class="collection-card" data-action="item" data-index="${i}"><div class="media"><img src="${c.image}" alt="${esc(c.title)}"></div><div class="body"><strong class="clamp2">${c.title}</strong><span class="tag">瓷器</span></div></button>`).join('')}</div>`;}
-const benefitsRows=()=>[['藏品检索','有限结果','完整结果'],['藏品图片','预览图片','授权高清图'],['基本信息','摘要字段','完整资料'],['原始元数据','受限','可查看'],['档案与图书','摘要与简介','授权全文'],['款识库','每个图墙最多 20 个','完整浏览'],['每日免费图片','无免费额度','10 张'],['每月免费图片','无免费额度','最多 100 张'],...(hasPoints?[['额度外下载','按张计费','超出部分按张计费'],['额度外检索','1 积分 / 次','1 积分 / 次']]:[])].map(r=>`<div class="benefits-grid">${r.map(v=>`<span>${v}</span>`).join('')}</div>`).join('');
+const benefitsRows=()=>[['藏品检索','有限结果','完整结果'],['藏品图片','预览图片','授权高清图'],['基本信息','摘要字段','完整资料'],['原始元数据','受限','可查看'],['档案与图书','摘要与简介','授权全文'],['款识库','每个图墙最多 20 个','完整浏览'],...(!hasPoints?[['以图搜图','每日 3 次','每日 20 次'],['搜图结果','最多 20 条','完整结果']]:[]),['每日免费图片','无免费额度','10 张'],['每月免费图片','无免费额度','最多 100 张'],...(hasPoints?[['额度外下载','按张计费','超出部分按张计费'],['额度外检索','1 积分 / 次','1 积分 / 次']]:[])].map(r=>`<div class="benefits-grid">${r.map(v=>`<span>${v}</span>`).join('')}</div>`).join('');
 const menu=(label,action,extra='')=>btn(`<span>${label}</span><span class="row caption">${extra}${icon('chevron')}</span>`,action,'menu-row');
 const pages={
 marks:marksFrame,
@@ -391,7 +391,7 @@ const editionScenes=reviewScenes.filter(scene=>(!scene.edition||scene.edition===
 const sceneSelect=$('#review-scene');
 if(sceneSelect){sceneSelect.innerHTML='<option value="">选择本期页面 / 弹窗状态</option>'+editionScenes.map(v=>`<option value="${v.id}">${v.id} · ${v.title}</option>`).join('');sceneSelect.addEventListener('change',e=>applyReviewScene(e.target.value));}
 const auctionFeature=installAuctionPages({pages,actions,titles,navigate,render,toast,ui,btn});
-const visualFeature=null;
+const visualFeature=hasPoints?null:installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,getAccount:()=>({logged:s.logged,member:s.logged&&s.member,userId:s.inviteId||s.userId||(s.scenario.startsWith('member')?'yc-member':'yc-regular')}),ensureLogin,sheet,openModal,closeModal,renderModal});
 const discoveryFeature=installDiscovery({pages,actions,titles,navigate,render,toast,ui,btn,icon,searchForm,ensureLogin,sheet,openModal,closeModal,renderModal,getAccount:()=>({logged:s.logged,member:s.logged&&s.member})});
 const activityFeature=installActivities({pages,actions,titles,navigate,render,toast,ui,btn,ensureLogin,sheet,openModal,closeModal});
 const previousFavorites=pages.favorites;
