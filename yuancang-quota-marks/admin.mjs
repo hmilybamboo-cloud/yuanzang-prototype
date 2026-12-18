@@ -1,4 +1,5 @@
-import { readQuotaDownloadRecords } from './model.mjs?v=5';
+import {installEditorial} from './research/editorial.mjs?v=20261218-reports1';
+import { readQuotaDownloadRecords } from './model.mjs?v=20261218-reports1';
 import { installInviteAdmin } from './invite-admin.mjs?v=20261210-no-renewal';
 import { installActivityAdmin } from './activity-admin.mjs?v=20261222';
 import { installAuctionAdmin } from './auction-admin.mjs';
@@ -26,7 +27,7 @@ const sampleDownloads = [
 }));
 
 if (['localhost','127.0.0.1'].includes(location.hostname)) {
-  document.querySelector('#front-link').href = './index-quota.html';
+  document.querySelector('#front-link').href = './';
 }
 
 function showNotice(message) {
@@ -134,6 +135,7 @@ function route() {
 }
 
 function render() {
+  if(editorial.render())return;
   if(inviteAdmin.render() || activityAdmin.render() || auctionAdmin.render())return;
   const {page, libraryId} = route();
   document.querySelectorAll('[data-nav]').forEach(link => {
@@ -307,6 +309,7 @@ window.addEventListener('storage', event => {
   if (route().page === 'downloads' && event.key?.startsWith('yuancang-quota-download-log:')) downloadResults();
   if (!editor.open && route().page === 'libraries' && event.key === libraryStorageKey) render();
 });
+const editorial=installEditorial({content,showNotice});
 const inviteAdmin=installInviteAdmin({content,showNotice});
 const activityAdmin=installActivityAdmin({content,showNotice});
 const auctionAdmin=installAuctionAdmin({content,editor,showNotice});

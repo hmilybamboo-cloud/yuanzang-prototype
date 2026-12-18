@@ -39,13 +39,12 @@ export function imagePoints(bytes) {
   if (!Number.isSafeInteger(bytes) || bytes <= 0 || bytes > 50000000) throw new Error('该图片超过 50MB 或大小无效，无法下载');
   return bytes < 2000000 ? 1 : bytes < 10000000 ? 2 : 5;
 }
-export function quote(s, ids = ['original-1','original-2']) {
+export function quote(s, ids = ['original-1','original-2'], all = manifest()) {
   const limits = quota(s);
   if (s.downloadStatus === 'error') throw new Error('暂时无法获取下载信息，请重试');
   if (s.downloadStatus === 'empty') return { unavailable: '该藏品暂无可下载的图片' };
   if (s.downloadStatus === 'blocked') return { unavailable: '来源暂未开放这些图片的下载' };
   if (!ids.length || new Set(ids).size !== ids.length) throw new Error('请选择至少一张图片，且不可重复选择');
-  const all = manifest();
   const selected = all.filter(file => ids.includes(file.id));
   if (selected.length !== ids.length) throw new Error('图片清单已更新，请重新选择');
   const freeCount = Math.min(limits.available, selected.length);
@@ -71,10 +70,10 @@ export function sameQuote(a,b) {
     a.files.length === b.files.length && a.files.every((file,i) =>
       file.id === b.files[i].id && file.covered === b.files[i].covered && file.cost === b.files[i].cost);
 }
-export function createTask(s,q,title,image) {
+export function createTask(s,q,title,image,available=manifest()) {
   if (!s.logged || !s.authorized || !q?.files?.length) throw new Error('请先完成登录、选图、授权及下载确认');
   if (s.tasks.some(task => ['running','settling'].includes(task.status))) throw new Error('已有下载正在处理，请先查看当前任务');
-  const fresh = quote(s,q.files.map(file => file.id));
+  const fresh = quote(s,q.files.map(file => file.id),available);
   if (!fresh.affordable || !sameQuote(q,fresh)) throw new Error('额度或费用已变化，请重新确认');
   const task = {
     id:'D'+(++s.counter), title, image, files:fresh.files.map(file => ({ ...file, done:false })),
@@ -171,7 +170,7 @@ export function retryTask(s,t) {
   if (!s.tasks.includes(t)) throw new Error('任务不属于当前账号');
   if (!['failed','stopped'].includes(t.status)) return;
   if (s.tasks.some(o=>o!==t&&['running','settling'].includes(o.status))) throw new Error('请先完成当前下载任务');
-  const fresh=quote(s,t.files.map(file => file.id));
+  const fresh=quote(s,t.files.map(file => file.id),/^(o[0-9]+|r[-a-zA-Z0-9_.]+)$/.test(t.collectionId)?t.files:manifest());
   if (!fresh.affordable || !sameQuote(t,fresh)) throw new Error('额度或费用已变化，请重新发起下载确认');
   debitTask(s,t);
   t.status='running'; t.percent=Math.floor(t.files.filter(f=>f.done).length/t.files.length*90); t.scenario='success'; t.failReason='';
