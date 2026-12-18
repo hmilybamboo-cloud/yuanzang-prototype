@@ -12,7 +12,7 @@ const oldReview=actions['review-page']
 const t=()=>ui.rr, fresh=x=>({tab:'',q:'',f:{},limit:20,...x})
 const go=(name,x={})=>navigate(name,false,fresh(x))
 const paint=(top=false)=>{let y=screen.scrollTop;render();screen.scrollTop=top?0:y}
-const img=(name,alt='',c='')=>`<img alt="${e(alt)}" class="${c}" loading="lazy" src="research/${/^(pages|manual)\//.test(name)?'':'media/'}${e(name)}">`
+const img=(name,alt='',c='')=>`<img alt="${e(alt)}" class="${c}" loading="lazy" src="research/${/^(pages|manual|guide-pages)\//.test(name)?'':'media/'}${e(name)}">`
 const b=(txt,cmd,value='',c='')=>btn(txt,'rr',c,`data-cmd="${cmd}" data-v="${e(value)}"`)
 const svg=(path,size=18)=>`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${path}"/></svg>`
 const arrow=svg('M8 5l7 7-7 7',15), bookmark=svg('M6 3h12v18l-6-4-6 4z'), filter=svg('M3 6h5m4 0h9M3 12h10m4 0h4M3 18h3m4 0h11M12 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m5 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0m-7 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0'), zoom=svg('M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0zm-2 5 6 6M7 10h6m-3-3v6')
@@ -40,6 +40,7 @@ actions.exclusive=()=>go('exclusive')
 Object.assign(titles,{catalog:'收藏图录',volume:'图录详情',exclusive:'AI收藏研报',issue:'研报详情',guide:'研报详情',chapter:'款识鉴定手册',lookup:'款识速查表',study:'逐件图录',reading:'阅读报告',parallel:'器物对读',magnify:'大图浏览'})
 titles.breakdown='样本分布'
 titles.charts='专题图表'
+titles.excerpt='专题选读'
 titles.chart='图表详情'
 const featuredOrder=['005789','016398','004641','015692','003772','005039','014368','008413','016897','009453','011457']
 for(let g of groups){if(g.ids.filter(i=>O[i][5]).length<6)continue;let first=g.ids.shift()
@@ -164,16 +165,37 @@ if(!refs.length)return ''
 return '<div class="rr-original"><em>'+e(k)+'</em><p>'+txt.split(/\r?\n/).map(s=>{let v=e(s);for(let ref of uniq(refs))v=v.replaceAll(e(ref),'<mark>'+e(ref)+'</mark>');return v}).join('<br>')+'</p></div>'}).join('')
 host.innerHTML=b('收起原文','collapse','','rr-link')+chunks}
 const selector=()=>`<div id="source${t().i}">${b('查看完整著录','source','','rr-link')}</div>`
-const themes=[['005789','花果与填彩','同一题材的三种做法',7],['016398','双圈六字款','从器底观察布局',14],['002654','后仿与断代','康熙五彩碗六件',17]]
 const guideRows=['007626','010258','016398','016889','002655','002657'].map(k=>A[k])
-const guideThemes=[['010258','弘治朝款识','黄釉碗上的六字款',4],['016398','双圈与年款','青花团花龙纹盘',4],['002657','寄托款与仿款','清康熙浅青地花卉纹碗',12]]
+const themes=[
+ ['005789','花果与填彩','同一题材的三种做法',8,P[7][2]],
+ ['016398','双圈六字款','从器底观察布局',15,['016398',...P[14][2]]],
+ ['002654','后仿与断代','康熙五彩碗六件',18,P[17][2]]
+]
+const guideThemes=[
+ ['010258','弘治朝款识','黄釉碗上的六字款',45,['010258','007626','016398','016889']],
+ ['016398','双圈与年款','青花团花龙纹盘',46,['016398','010258','016889']],
+ ['002657','寄托款与仿款','清康熙浅青地花卉纹碗',170,['002657','002655']]
+]
 function focusCards(manual){
  const topics=manual?guideThemes:themes
- return section('专题选读')+'<div class="rr-list">'+topics.map(([k,label,sub,i])=>{
- const record=A[k],src=(!manual&&i===14)?record.base:record.pic
+ return section('专题选读')+'<div class="rr-list">'+topics.map(([k,label,sub,page],i)=>{
+ const record=A[k],src=(!manual&&page===15)?record.base:record.pic
+ const position=manual?'第 '+num(manualPDF.starts.filter(n=>n<=page).length)+' 章':'第 '+num(page)+' 页'
  return '<div class="rr-topic-row">'+b(img(src,record.name)+'<span>查看藏品</span>','researchPiece',k,'rr-topic-art')+
- b('<div><small>第 '+num(i+1)+(manual?' 章':' 页')+'</small><strong>'+label+'</strong><p>'+sub+'</p></div>'+arrow,manual?'chapter':'read',i,'rr-focus')+'</div>'
+ b('<div><small>'+position+'</small><strong>'+label+'</strong><p>'+sub+'</p></div>'+arrow,'excerpt',i,'rr-focus')+'</div>'
  }).join('')+'</div>'
+}
+const selectedTopic=()=> (t().manual?guideThemes:themes)[t().topicIndex]
+const excerptPath=()=> (t().manual?'guide-pages/':'pages/')+selectedTopic()[3]+'.jpg'
+pages.excerpt=()=>{
+ const [,title,subtitle,,ids]=selectedTopic()
+ const keys=uniq(ids).filter(key=>A[key])
+ const cards=keys.map(key=>collectionCard(studyItem('r'+key),'r'+key)).join('')
+ const original=b(img(excerptPath(),title+' · 原文')+'<span>'+zoom+'</span>','excerptZoom','','rr-excerpt-page')
+ return '<div class="rr rr-excerpt">'+original+
+ section('相关藏品','<small>'+keys.length+' 件</small>')+
+ '<div class="card-grid" aria-label="'+e(subtitle)+'相关藏品">'+cards+'</div>'+
+ '<div class="rr-dock">'+b('阅读全文','fullReport','','primary')+'</div></div>'
 }
 const grp={A:'小盘碟',B:'中盘',C:'大盘',D:'小碗与茶钟',E:'以碗为主','-':'未分组'}
 const sizeGroup=a=>grp[a.group]||grp['-']
@@ -532,6 +554,9 @@ case 'chartSource':{
  if(!row)return toast('该图表已下架')
  return x.topic==='MK'?read((manualPDF.tables[row.id]||manualPDF.starts[row.no-1])-1,true):read(row.no-1)
 }
+case 'excerpt':return go('excerpt',{manual:ui.page==='guide',topicIndex:+v})
+case 'fullReport':return read(selectedTopic()[3]-1,x.manual)
+case 'excerptZoom':return go('magnify',{pics:[[excerptPath(),selectedTopic()[1]]],i:0})
 case 'issue':return go(v==='guide'?'guide':'issue')
 case 'lookup':return go('lookup')
 case 'guideToc':return openModal('rr',{toc:true,guide:true})

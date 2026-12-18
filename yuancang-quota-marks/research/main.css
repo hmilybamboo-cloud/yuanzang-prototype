@@ -116,6 +116,10 @@ body:not(.capture-mode) .home-renewed:has(.home-ten) .home-hero{height:clamp(138
 
 
 .rr-topic-row{display:flex;align-items:center;gap:12px;padding:11px 13px;border-bottom:1px solid #e7eef3}
+.rr .rr-excerpt-page{position:relative;padding:0;width:100%;background:white;overflow:hidden;border:1px solid var(--line);border-radius:8px}
+.rr-excerpt-page img{display:block;width:100%;aspect-ratio:595/842;object-fit:contain}
+.rr-excerpt-page span{position:absolute;right:9px;bottom:9px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;color:#fff;background:#15344db5}
+.rr-excerpt .rr-dock .primary{min-height:44px;color:#fff;font-size:15px}
 .rr-topic-row:last-child{border:0}
 .rr .rr-topic-row .rr-focus{flex:1;padding:0;min-height:74px;border:none}
 .rr .rr-topic-art{width:82px;height:76px;flex:none;position:relative;overflow:hidden;padding:0;border-radius:7px;background:#e7edf1}
