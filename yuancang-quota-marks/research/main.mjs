@@ -197,20 +197,21 @@ const guideThemes=[
  ['016398','双圈与年款','青花团花龙纹盘',46,['016398','010258','016889']],
  ['002657','寄托款与仿款','清康熙浅青地花卉纹碗',170,['002657','002655']]
 ]
+const topicKeys=ids=>uniq(ids).filter(key=>A[key])
 function focusCards(manual){
  const topics=manual?guideThemes:themes
- return section('专题选读')+'<div class="rr-list">'+topics.map(([k,label,sub,page],i)=>{
+ return section('专题选读')+'<div class="rr-list">'+topics.map(([k,label,,page,ids],i)=>{
  const record=A[k],src=(!manual&&page===15)?record.base:record.pic
  const position=manual?'第 '+num(manualPDF.starts.filter(n=>n<=page).length)+' 章':'第 '+num(page)+' 页'
  return '<div class="rr-topic-row">'+b(img(src,record.name)+'<span>查看藏品</span>','researchPiece',k,'rr-topic-art')+
- b('<div><small>'+position+(!member()&&page>pageCap?' · 会员专享':'')+'</small><strong>'+label+'</strong><p>'+sub+'</p></div>'+arrow,'excerpt',i,'rr-focus')+'</div>'
+ b('<div><small>'+position+'</small><strong>'+label+'</strong><p>相关藏品'+topicKeys(ids).length+'件</p></div>'+arrow,'excerpt',i,'rr-focus')+'</div>'
  }).join('')+'</div>'
 }
 const selectedTopic=()=> (t().manual?guideThemes:themes)[t().topicIndex]
 const excerptPath=()=> (t().manual?'guide-pages/':'pages/')+selectedTopic()[3]+'.jpg'
 pages.excerpt=()=>{
  const [,title,subtitle,,ids]=selectedTopic()
- const keys=uniq(ids).filter(key=>A[key])
+ const keys=topicKeys(ids)
  const cards=keys.map(key=>collectionCard(studyItem('r'+key),'r'+key)).join('')
  const original=b(img(excerptPath(),title+' · 原文')+'<span>'+zoom+'</span>','excerptZoom','','rr-excerpt-page')
  return '<div class="rr rr-excerpt">'+original+

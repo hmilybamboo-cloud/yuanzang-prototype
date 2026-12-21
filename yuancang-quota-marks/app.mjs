@@ -1,4 +1,4 @@
-import { installResearch } from './research/main.mjs?v=access1';
+import { installResearch } from './research/main.mjs?v=topicCount1';
 import { initial, seedMembershipOrder, quota, manifest, quote, sameQuote, availableBalance, createTask, finishTask, failTask, retryTask, saveQuotaDownloadRecord, createOrder, payOrder, searchEntitlement, chargeSearch } from './model.mjs?v=20261218-reports1';
 import { reviewScenes } from './review-scenes.mjs';
 import { installAuctionPages } from './auction-ui.mjs?v=20261203a';
