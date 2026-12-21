@@ -1,5 +1,5 @@
 import {escapeHtml as e} from './auction-model.mjs';
-import {imageAllowance,reserveImageSearch,settleImageSearch} from './image-quota.mjs';
+import {imageAllowance,reserveImageSearch,settleImageSearch} from './image-quota.mjs?v=access1';
 
 const descriptorCache = new Map();
 function loadImage(url) {
@@ -25,7 +25,7 @@ function visualDistance(first,second) {
   return tones*.45+layout*.55;
 }
 
-export function installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,getAccount,ensureLogin,sheet,openModal,closeModal,renderModal}) {
+export function installVisualSearch({pages,actions,titles,navigate,render,toast,ui,btn,icon,filterData,getAccount,ensureLogin,accessWall,sheet,openModal,closeModal,renderModal}) {
   const state={image:'',cropImage:'',crop:{x:0,y:0,w:1,h:1},error:'',loading:false,records:[],results:[],filter:{category:[],dynasty:[],country:[],institution:[],quality:'不限'},recordId:'',generation:0};
   let descriptor;
   const dataUrl=()=>new URL('./museum-records.json',import.meta.url);
@@ -40,7 +40,7 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
     const account=getAccount(),quota=imageAllowance(account);
     if(!account.logged)return '<div class="notice gap">登录后可使用以图搜馆藏。</div>';
     return `<div class="visual-allowance"><span>今日剩余 <strong>${quota.remaining}</strong> 次 / ${quota.limit} 次</span><small>${account.member?'元藏会员':'普通用户'}${quota.reserved?' · 正在检索':''}</small></div>
-      ${quota.remaining===0?`<p class="image-error">今日以图搜索次数已用完，明日 0 点恢复。</p>${!account.member?btn('开通会员，每日可用 20 次','plans','secondary block'):''}`:''}`;
+      ${quota.remaining===0?`<p class="image-error">今日以图搜索次数已用完，明日 0 点恢复。</p>${!account.member?btn('开通会员，每日可用 50 次','plans','secondary block'):''}`:''}`;
   }
   const membership=pages.membership,benefits=pages.benefits;
   const quotaSection=()=>`<section class="panel gap" aria-label="以图搜索额度"><h3>以图搜索额度</h3>${allowanceCard()}<p class="caption">每日 0 点恢复；检索成功后计次，筛选和查看详情不重复计次。</p></section>`;
@@ -49,7 +49,7 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
   const uploadLabels=()=>`<div class="button-row"><label class="image-pick-label" for="visual-file">从相册选择</label><label class="image-pick-label secondary" for="visual-camera">拍照检索</label></div>
     <input class="image-file" id="visual-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传检索图片"><input class="image-file" id="visual-camera" type="file" accept="image/*" capture="environment" aria-label="拍照检索">`;
   pages.imageSearch=()=>`<div class="page"><div class="lead">以图搜馆藏</div>${allowanceCard()}<section class="image-upload-zone">${icon('image')}<h2>从一张图，找到相似馆藏</h2><p>选择图片后直接检索，可在结果页调整主体区域。</p>${uploadLabels()}</section>
-    <div class="image-error" role="alert">${e(state.error)}</div><p class="image-tip">支持 JPG、PNG、WebP，单张不超过 10 MB。普通用户每日可用 3 次，每次最多展示 20 条结果；会员每日可用 20 次。</p>
+    <div class="image-error" role="alert">${e(state.error)}</div><p class="image-tip">支持 JPG、PNG、WebP，单张不超过 10 MB。普通用户每日可用 3 次，每次最多展示 20 条结果；会员每日可用 50 次。</p>
     <div class="divider"></div><h3>试试这些馆藏图片</h3><div class="image-try">${[['42229','瓶'],['42515','鸡缸杯'],['49358','碗']].map(([id,name])=>btn(`<img src="marks/assets/met-${id}-0.webp" alt="${name}">`,'visual-try','',`data-id="${id}" aria-label="用${name}检索"`)).join('')}</div></div>`;
 
   pages.imageCrop=()=>!state.image?pages.imageSearch():`<div class="page"><h2>选择主体区域</h2><p class="caption small-gap">在图片上拖动，框选器物或局部纹饰。</p><div class="crop-stage" id="crop-stage"><img src="${e(state.image)}" alt="待检索图片" draggable="false"><div class="crop-box" style="left:${state.crop.x*100}%;top:${state.crop.y*100}%;width:${state.crop.w*100}%;height:${state.crop.h*100}%"></div></div>
@@ -103,9 +103,16 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
     }catch(error){state.error=error.message||'无法读取图片，请重新选择。';refreshUpload();}
     finally{bitmap?.close();}
   }
+  function canSearch(retry){
+    if(!ensureLogin({kind:'image-search'}))return false;
+    const account=getAccount(),quota=imageAllowance(account);
+    if(quota.remaining>0)return true;
+    if(quota.reserved){toast('请等待本次检索完成');return false}
+    return accessWall(account.member?'imageFull':'image',retry);
+  }
   async function run() {
     if(state.loading)return;
-    if(!ensureLogin({kind:'image-search'}))return;
+    if(!canSearch(run))return;
     if(!state.image){actions['image-search']();return;}
     closeModal();
     if(navigator.onLine===false){state.error='网络连接已断开，请恢复网络后重试。';navigate('imageResults');return;}
@@ -137,7 +144,7 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
     }
   }
   function refreshUpload(){if(ui.modal?.type==='image-upload')renderModal();else render();}
-  actions['image-search']=()=>{state.generation++;state.loading=false;state.error='';if(ensureLogin({kind:'image-search'}))openModal('image-upload');};
+  actions['image-search']=()=>{state.generation++;state.loading=false;state.error='';if(canSearch(actions['image-search']))openModal('image-upload');};
   actions['visual-filter-section']=element=>{ui.filterSection=element.dataset.section;ui.filterQuery='';renderModal();};
   actions['visual-remove-filter']=element=>{const key=element.dataset.key;if(!Object.values(filterKeys).includes(key))return;state.filter[key]=state.filter[key].filter(value=>value!==element.dataset.value);render();};
   actions['visual-pick-album']=()=>document.getElementById('visual-file')?.click();
@@ -179,7 +186,7 @@ export function installVisualSearch({pages,actions,titles,navigate,render,toast,
   document.addEventListener('pointercancel',()=>{pointerStart=null;});
   return {
     uploadSheet(){
-      return sheet('以图搜馆藏',`<div class="visual-upload-intro"><h3>从一张图，找到相似馆藏</h3><p class="caption">默认检索整张图片，可在结果页调整区域。</p></div><div class="visual-upload-choices"><button type="button" class="visual-upload-choice" data-action="visual-pick-album">${icon('image')}<strong>从相册选择</strong><small>选择已有图片</small></button><button type="button" class="visual-upload-choice" data-action="visual-pick-camera"><span class="camera-glyph" aria-hidden="true"></span><strong>拍照检索</strong><small>拍摄器物或纹饰</small></button></div><input class="image-file" id="visual-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传检索图片"><input class="image-file" id="visual-camera" type="file" accept="image/*" capture="environment" aria-label="拍照检索"><div class="image-error" role="alert">${e(state.error)}</div><p class="image-tip">支持 JPG、PNG、WebP，单张不超过 10 MB。</p>`,btn('取消','close','plain block')).replace('class="sheet"','class="sheet visual-upload-sheet"');
+      return sheet('以图搜馆藏',`<div class="visual-upload-intro"><h3>从一张图，找到相似馆藏</h3><p class="caption">默认检索整张图片，可在结果页调整区域。</p><p class="caption">每日可搜图 ${imageAllowance(getAccount()).limit} 次，检索成功后计次。</p></div><div class="visual-upload-choices"><button type="button" class="visual-upload-choice" data-action="visual-pick-album">${icon('image')}<strong>从相册选择</strong><small>选择已有图片</small></button><button type="button" class="visual-upload-choice" data-action="visual-pick-camera"><span class="camera-glyph" aria-hidden="true"></span><strong>拍照检索</strong><small>拍摄器物或纹饰</small></button></div><input class="image-file" id="visual-file" type="file" accept="image/jpeg,image/png,image/webp" aria-label="上传检索图片"><input class="image-file" id="visual-camera" type="file" accept="image/*" capture="environment" aria-label="拍照检索"><div class="image-error" role="alert">${e(state.error)}</div><p class="image-tip">支持 JPG、PNG、WebP，单张不超过 10 MB。</p>`,btn('取消','close','plain block')).replace('class="sheet"','class="sheet visual-upload-sheet"');
     },
     openFilters(section){
       ui.filterSection=section in filterKeys?section:'分类';ui.filterQuery='';

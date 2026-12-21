@@ -4,13 +4,24 @@ import {chartList,chartArt,chartSource} from './charts.mjs'
 import {chapters} from './manual-data.mjs'
 import {sizes} from './media-sizes.mjs'
 import {books} from '../discovery-data.mjs?v=20261205'
-export function installResearch({collectionCard,openCollection,pages,actions,titles,navigate,render,toast,ui,btn,icon,esc:e,ensureLogin,sheet,openModal,closeModal,account}){
+export function installResearch({collectionCard,openCollection,pages,actions,titles,navigate,render,toast,ui,btn,icon,esc:e,ensureLogin,accessWall,sheet,openModal,closeModal,account}){
 const {groups,objects:O,records:R,pages:P}=window.YZAtlas
 const G=Object.fromEntries(groups.map(g=>[g.g,g])),A=Object.fromEntries(R.map(a=>[a.key,a])),screen=document.querySelector('#screen')
 const title='大明弘治年制款瓷器',plate='imO1392361.jpg'
 const oldReview=actions['review-page']
 const t=()=>ui.rr, fresh=x=>({tab:'',q:'',f:{},limit:20,...x})
-const go=(name,x={})=>navigate(name,false,fresh(x))
+const member=()=>account().logged&&account().member
+const pageCap=10, itemCap=20
+const go=(name,x={})=>{
+ const resume=()=>go(name,x)
+ if(!ensureLogin({kind:'research',label:['catalog','volume'].includes(name)?'收藏图录':'收藏研报',resume}))return
+ if(!member()){
+  if(name==='chart')return accessWall('chart',resume)
+  if(name==='parallel')return accessWall('study',resume)
+  if(name==='excerpt'&&(x.manual?guideThemes:themes)[x.topicIndex][3]>pageCap)return accessWall('report',resume)
+ }
+ return navigate(name,false,fresh(x))
+}
 const paint=(top=false)=>{let y=screen.scrollTop;render();screen.scrollTop=top?0:y}
 const img=(name,alt='',c='')=>`<img alt="${e(alt)}" class="${c}" loading="lazy" src="research/${/^(pages|manual|guide-pages)\//.test(name)?'':'media/'}${e(name)}">`
 const b=(txt,cmd,value='',c='')=>btn(txt,'rr',c,`data-cmd="${cmd}" data-v="${e(value)}"`)
@@ -33,6 +44,14 @@ const tabs=arr=>`<div class="rr-tabs">${arr.map(([k,v])=>b(v,'tab',k,t().tab===k
 const filters=(txt,extra='')=>`<div class="rr-bar"><small>${txt}</small>${extra}${b(filter+'筛选'+(Object.keys(t().f).length||''),'filters','','rr-filter')}</div>`+chips()
 const chips=()=>`<div class="rr-chips">${[...(t().q?[['q',t().q]]:[]),...Object.entries(t().f)].map(([k,v])=>b(e(v)+' ×','remove',k)).join('')}</div>`
 const more=n=>!n?`<div class="empty">${icon('search')}<h3>没有匹配的内容</h3>${b('清空搜索与筛选','clear','','secondary gap')}</div>`:n>t().limit?b('加载更多 · 还有 '+fmt(n-t().limit)+' 项','more','','rr-more'):'<p class="rr-end">已显示全部</p>'
+const previewLimit=n=>member()?n:Math.min(n,itemCap)
+const previewSet=rows=>member()?rows:rows.slice(0,itemCap)
+const previewNotice=(shown,total)=>shown===total?'':'<section class="access-end"><strong>'+(shown?'当前仅显示预览范围内的藏品':'预览范围内未找到匹配藏品')+'</strong><p>共匹配 '+fmt(total)+' 件，订阅会员可查看全部结果</p>'+btn('订阅会员','access-subscribe','primary small')+'</section>'
+const listFooter=n=>{
+ if(member()||n<itemCap)return more(n)
+ const text=n>itemCap?'订阅会员，浏览全部 '+fmt(n)+' 件藏品及详情':'订阅会员，查看藏品详情'
+ return '<section class="access-end"><strong>已预览 '+itemCap+' 件藏品</strong><p>'+text+'</p>'+btn('订阅会员','access-subscribe','primary small')+'</section>'
+}
 const groupRow=(g,mini=false)=>b(`${g.cover?img(g.cover,g.title):`<span class="rr-book k${g.kind}"><i>${g.kind}</i></span>`}<div><small>${g.kind}　·　${fmt(g.n)} 件</small><strong>${e(g.title)}</strong><p>${e(g.m)}</p><p>${e(qualify(g))}</p></div>${arrow}`,'group',g.g,'rr-group'+(mini?' mini':''))
 actions['review-page']=el=>['catalog','exclusive'].includes(el.dataset.page)?go(el.dataset.page):oldReview(el)
 actions.catalog=()=>go('catalog')
@@ -141,8 +160,10 @@ pages.catalog=()=>{
 const rrTile=(src,name,sub,info,cmd,v)=>b(`${src?img(src,name):''}<div><strong>${e(name)}</strong><p>${e(sub)}</p><small>${e(info)}</small></div>${src?'':arrow}`,cmd,v,'rr-tile '+(!src?'rr-text':''))
 function objTile(i,g){return collectionCard(catalogItem('o'+i,g),'o'+i,g)}
 function volume(){
-const {g,q,f,limit}=t(),v=G[g],list=v.ids.filter(i=>{let o=O[i];return (!q||match(o.slice(0,5)))&&(!f.cat||o[2]===f.cat)})
-return wrap(`<div class="rr-paper"><div class="rr-head"><em>${v.kind}　/　${fmt(v.n)} 件</em>${heart('g'+g)}</div><h1>${e(v.title)}</h1><p>${e(v.m)}</p><small>${e(qualify(v))}</small>${sameTitleGroups(v)}${related(v)}</div>`+searches('在本图录中搜藏品或馆号')+filters('收录藏品 '+fmt(list.length)+' 件')+`<div class="card-grid">${list.slice(0,limit).map(i=>objTile(i,g)).join('')}</div>`+more(list.length))
+const {g,q,f,limit}=t(),v=G[g],matches=i=>{let o=O[i];return (!q||match(o.slice(0,5)))&&(!f.cat||o[2]===f.cat)}
+const list=v.ids.filter(matches),shown=previewSet(v.ids).filter(matches)
+const tail=shown.length<itemCap&&shown.length<list.length?previewNotice(shown.length,list.length):listFooter(list.length)
+return wrap(`<div class="rr-paper"><div class="rr-head"><em>${v.kind}　/　${fmt(v.n)} 件</em>${heart('g'+g)}</div><h1>${e(v.title)}</h1><p>${e(v.m)}</p><small>${e(qualify(v))}</small>${sameTitleGroups(v)}${related(v)}</div>`+searches('在本图录中搜藏品或馆号')+filters('收录藏品 '+fmt(list.length)+' 件')+`<div class="card-grid">${shown.slice(0,previewLimit(limit)).map(i=>objTile(i,g)).join('')}</div>`+tail)
 }
 pages.volume=volume
 function catalogLinks(ids,current){
@@ -182,7 +203,7 @@ function focusCards(manual){
  const record=A[k],src=(!manual&&page===15)?record.base:record.pic
  const position=manual?'第 '+num(manualPDF.starts.filter(n=>n<=page).length)+' 章':'第 '+num(page)+' 页'
  return '<div class="rr-topic-row">'+b(img(src,record.name)+'<span>查看藏品</span>','researchPiece',k,'rr-topic-art')+
- b('<div><small>'+position+'</small><strong>'+label+'</strong><p>'+sub+'</p></div>'+arrow,'excerpt',i,'rr-focus')+'</div>'
+ b('<div><small>'+position+(!member()&&page>pageCap?' · 会员专享':'')+'</small><strong>'+label+'</strong><p>'+sub+'</p></div>'+arrow,'excerpt',i,'rr-focus')+'</div>'
  }).join('')+'</div>'
 }
 const selectedTopic=()=> (t().manual?guideThemes:themes)[t().topicIndex]
@@ -345,6 +366,11 @@ const totalPages=manual=>manual?manualPDF.total:P.length
 function read(i,manual=false){
  if(ui.modal)closeModal()
  const page=Math.max(0,Math.min(totalPages(manual)-1,i))
+ if(!member()&&page>=pageCap){
+  const field=screen.querySelector('#rrPageNumber input')
+  if(field){field.value=t().i+1;field.blur()}
+  return accessWall('report',()=>read(page,manual))
+ }
  if(manual){
   account().guidePage=page
   account().guideChapter=manualPDF.starts.findLastIndex(n=>n<=page+1)
@@ -360,7 +386,8 @@ pages.reading=()=>{
  const arrowBtn=(dir,label,disabled)=>'<button aria-label="'+label+'" data-action="rr" data-cmd="turn" data-v="'+dir+'" '+(disabled?'disabled':'')+'>'+svg(dir<0?'M15 5l-7 7 7 7':'M9 5l7 7-7 7',20)+'</button>'
  const status='<form id="rrPageNumber"><input aria-label="跳转页码" name="pageNumber" autocomplete="off" inputmode="numeric" enterkeyhint="go" value="'+(i+1)+'" maxlength="3"><span> / '+n+'</span></form>'
  const menu=b(svg('M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11')+'目录',manual?'guideToc':'toc')
- const tools='<div class="rr-pdf-tools">'+menu+'<div>'+arrowBtn(-1,'上一页',!i)+status+arrowBtn(1,'下一页',i===n-1)+'</div><div class="rr-pdf-size">'+b('−','pdfZoom',-1)+b('＋','pdfZoom',1)+'</div></div>'
+ const badge=member()?'':'<div class="access-trial"><span>'+(i===pageCap-1?'已读至试读末页':'免费试读前 10 页')+'</span>'+btn('订阅阅读全文','access-subscribe','plain')+'</div>'
+ const tools=badge+'<div class="rr-pdf-tools">'+menu+'<div>'+arrowBtn(-1,'上一页',!i)+status+arrowBtn(1,'下一页',i===n-1)+'</div><div class="rr-pdf-size">'+b('−','pdfZoom',-1)+b('＋','pdfZoom',1)+'</div></div>'
  return '<div class="rr rr-pdf"><div class="rr-pdf-pan"><img class="rr-page" src="research/'+(manual?'guide-pages':'pages')+'/'+(i+1)+'.jpg" alt="'+e(name)+' 第 '+(i+1)+' 页" draggable="false"></div>'+tools+'</div>'
 }
 function pdfZoom(level,point){
@@ -419,7 +446,7 @@ function chartEntry(manual){
 pages.charts=()=>{
  const {topic,limit}=t(),all=chartList(topic),list=all.filter(r=>match([r.title,r.description,chartSource(topic,r),r.no]))
  return wrap(searches('搜索图表名称或'+(topic==='MK'?'章号':'页码'))+chips()+section(studies[topic==='MK'?1:0].title,'<small>'+list.length+' 张</small>')+
- '<div class="rr-chart-list">'+list.slice(0,limit).map(r=>b('<div class="rr-chart-thumb">'+chartArt(r,e)+'</div><div><strong>'+e(r.title)+'</strong><small>'+chartSource(topic,r)+'</small></div>'+arrow,'chart',r.id,'rr-chart-row')).join('')+'</div>'+more(list.length))
+ '<div class="rr-chart-list">'+list.slice(0,limit).map(r=>b('<div class="rr-chart-thumb">'+chartArt(r,e)+'</div><div><strong>'+e(r.title)+'</strong><small>'+chartSource(topic,r)+'</small></div>'+(member()?arrow:icon('lock')),'chart',r.id,'rr-chart-row')).join('')+'</div>'+more(list.length))
 }
 pages.chart=()=>{
  const {topic,id}=t(),list=chartList(topic,t().preview),idx=list.findIndex(r=>r.id===id),r=list[idx]
@@ -433,12 +460,12 @@ pages.chart=()=>{
 function issueDetail(manual){
  const issue=studies[manual?1:0]
  const position=manual?(account().guidePage??((manualPDF.starts[account().guideChapter]||1)-1)):account().researchPage
- const label='阅读报告 <span class="rr-vip">VIP</span>'
+ const label=member()?'阅读报告 <span class="rr-vip">VIP</span>':'试读前 10 页'
  const coverKeys=manual?['007626','010258','002657']:['005789','002653','016398']
  const summary=manual?'逐件图录 · 选录 '+guideRows.length+' 件':'逐件图录 · '+R.length+' 条记录'
  const entry=b(`<div class="issue-stack">${coverKeys.map(k=>img(A[k].pic)).join('')}</div><div><strong>研究图录</strong><small>${summary}</small></div>${arrow}`,'scope','all','issue-catalog')
  return wrap(studyCover(issue)+section(issue.kind,heart(issue.id))+'<p class="rr-intro">'+e(issue.desc)+'</p>'+
- '<div class="rr-split">'+b(label,manual?'manualPage':'read',position||0,'primary rr-report-button')+b('章节目录',manual?'guideToc':'toc','','secondary')+'</div>'+
+ '<div class="rr-split">'+b(label,manual?'manualPage':'read',(!member()&&position>=pageCap?0:position||0),'primary rr-report-button')+b('章节目录',manual?'guideToc':'toc','','secondary')+'</div>'+
  entry+chartEntry(manual)+explore(manual)+focusCards(manual))
 }
 pages.issue=()=>issueDetail(false)
@@ -463,7 +490,7 @@ const rank=a=>preferred.includes(a.key)?preferred.indexOf(a.key):a.pic?50:100
 const sets={main:a=>a.tier==='A',all:()=>true,Q:a=>a.tier==='Q',S:a=>a.tier==='S',extra:a=>['D','C'].includes(a.tier)}
 const scopeList=()=>t().manual?guideRows.filter(row=>t().tab==='all'||sets[t().tab||'main'](row)):R.filter(sets[t().tab||'main'])
 const sub=(k,a)=>k==='varieties'?kindOf(a):k==='group'?sizeGroup(a):a[k]
-const result=()=>scopeList().filter(a=>(!t().hasBase||a.base)&&match([a.full,a.id,a.mus,a.name,a.date,a.mark,a.motif,a.style,a.status,a.shape])&&Object.entries(t().f).every(([k,v])=>sub(k,a)===v)).sort((a,b)=>rank(a)-rank(b))
+const result=rows=>rows.filter(a=>(!t().hasBase||a.base)&&match([a.full,a.id,a.mus,a.name,a.date,a.mark,a.motif,a.style,a.status,a.shape])&&Object.entries(t().f).every(([k,v])=>sub(k,a)===v)).sort((a,b)=>rank(a)-rank(b))
 screen.addEventListener('change',ev=>{
  if(ui.page!=='study'||!ev.target.matches('[data-base-filter]'))return
  const x=t();x.hasBase=ev.target.checked;x.limit=20
@@ -475,12 +502,17 @@ let selection=[]
 const tagCompare=k=>b(selection.includes(k)?'✓ 已选':'＋ 对读','select',k,'rr-select'+(selection.includes(k)?' is':''))
 const compareDock=()=>selection.length?`<div class="rr-dock">${b('清空','unselect')}<span>已选 ${selection.length} / 2</span>${selection.length===2?b('开始对读','pair',selection.join(','),'primary'):b('再选一件','choose','','secondary')}</div>`:''
 pages.study=()=>{
- const v=t(),list=result()
+ const v=t(),list=result(scopeList())
+ if(v.sample&&v.f[v.sample[0]]!==v.sample[1])delete v.sample
+ const pool=(v.manual?guideRows:R).filter(a=>!v.sample||((v.manual||sets.main(a))&&sub(v.sample[0],a)===v.sample[1])).sort((a,b)=>rank(a)-rank(b))
+ const eligible=new Set(previewSet(pool))
+ const shown=member()?list:list.filter(a=>eligible.has(a))
+ const tail=shown.length<itemCap&&shown.length<list.length?previewNotice(shown.length,list.length):listFooter(list.length)
  const check=`<label class="visual-quality rr-has-base"><input type="checkbox" data-base-filter ${v.hasBase?'checked':''}><span>有款识</span></label>`
  const options=v.manual?scope.filter(([k])=>k==='all'||guideRows.some(sets[k||'main'])):scope
  return wrap(`<div class="rr-head"><em>${v.manual?'明清陶瓷帝王款识鉴定　/　选录':'明代瓷器研究　/　弘治'}</em></div>`+
  searches('搜馆号、器名、纹饰或款文')+tabs(options)+(!v.manual&&v.tab==='Q'?'<p class="rr-note">后仿款 16 件与署名待核线索 1 条，均不计入本朝样本。</p>':'')+
- filters(list.length+' 条记录',check)+`<div class="card-grid">${list.slice(0,v.limit).map(a=>`<div class="rr-cell">${collectionCard(studyItem('r'+a.key),'r'+a.key)}${tagCompare(a.key)}</div>`).join('')}</div>`+more(list.length)+compareDock())
+ filters(list.length+' 条记录',check)+`<div class="card-grid">${shown.slice(0,previewLimit(v.limit)).map(a=>`<div class="rr-cell">${collectionCard(studyItem('r'+a.key),'r'+a.key)}${tagCompare(a.key)}</div>`).join('')}</div>`+tail+compareDock())
 }
 
 
@@ -568,12 +600,12 @@ case 'save':return saveItem(v)
 case 'source':return original(x.i,x.g)
 case 'collapse':document.getElementById('source'+x.i).outerHTML=selector();return
 case 'breakdown':if(ui.page==='breakdown'){x.field=v;return paint(true)}return go('breakdown',{field:v,manual:ui.page==='guide'})
-case 'facet':return go('study',{f:{[x.field]:v},manual:x.manual,tab:x.manual?'all':''})
+case 'facet':return go('study',{sample:[x.field,v],f:{[x.field]:v},manual:x.manual,tab:x.manual?'all':''})
 case 'read':return read(+v)
 case 'turn':return read(x.i+(+v),x.manual)
 case 'toc':return openModal('rr',{toc:true})
 case 'tab':x.tab=v;x.i=v?1:0;x.f={};x.limit=20;return paint(true)
-case 'more':x.limit+=20;return paint()
+case 'more':if(!member()&&['study','volume'].includes(ui.page))return accessWall(ui.page==='study'?'study':'catalog');x.limit+=20;return paint()
 case 'retry':return paint()
 case 'filters':draft={...x.f};return openModal('rr')
 case 'pick':{let k=v.split('|')[0],val=v.slice(k.length+1)
@@ -587,7 +619,7 @@ case 'remove':if(v==='q')x.q='';else delete x.f[v];break
 case 'zoom':{let pics=zoomList(),i=pics[v][0];pics=pics.filter(a=>a[0]);return go('magnify',{pics,i:pics.findIndex(a=>a[0]===i)})}
 case 'scale':return scale(+v)
 case 'switch':x.i=1-x.i;x.scale=1;return paint()
-case 'select':if(selection.includes(v))selection=selection.filter(k=>k!==v);else if(selection.length<2)selection.push(v);else return toast('已选两件，请先取消一件');return paint()
+case 'select':if(!member())return accessWall('study',()=>actions.rr(el));if(selection.includes(v))selection=selection.filter(k=>k!==v);else if(selection.length<2)selection.push(v);else return toast('已选两件，请先取消一件');return paint()
 case 'unselect':selection=[];return paint()
 case 'choose':if(ui.page==='study')return toast('再点击一件器物的「＋ 对读」');return go('study',{tab:'all'})
 case 'pair':return go('parallel',{keys:v.split(','),tab:v.split(',').every(k=>A[k].base)&&v.split(',').some(k=>!A[k].pic)?'款识':''})
@@ -598,5 +630,5 @@ x.limit=20;paint(true)
 function savedObjects(){
 let ids=saved().filter(id=>id[0]==='o'&&O[id.slice(1)])
 return ids.length?'<div class="rr rr-saved"><div class="card-grid">'+ids.map(id=>objTile(id.slice(1),O[id.slice(1)][7][0])).join('')+'</div></div>':''}
-return {go,modal,saveItem,favorites,savedObjects,mountCatalog,catalogItem,relatedContent,metadata,isSaved:id=>saved().includes(id)}
+return {go,resetAccess:()=>{selection=[]},modal,saveItem,favorites,savedObjects,mountCatalog,catalogItem,relatedContent,metadata,isSaved:id=>saved().includes(id)}
 }
