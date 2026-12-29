@@ -29,7 +29,7 @@ hooks.push(changed=>{
  if(ui.page==='collections'&&account.query){$('#global-search input').value=account.query}
  if(changed&&ui.page==='reader')$('.pc-toc .active')?.scrollIntoView({block:'nearest'})
  if(ui.page==='visual'&&!account.logged&&$('#cropArea'))$('.pc-split p').textContent='选好范围后登录即可继续检索。'
- if(ui.page==='note'||ui.page==='project'||ui.page==='pin'||ui.page==='comparison')$('.pc-page .pc-head')?.insertAdjacentHTML('beforeend',a('返回上一步','back','','small text'))
+ if(ui.page==='note'||ui.page==='project'||ui.page==='pin')$('.pc-page .pc-head')?.insertAdjacentHTML('beforeend',a('返回上一步','back','','small text'))
 })
 window.addEventListener('keydown',ev=>{
  if(ev.isComposing)return

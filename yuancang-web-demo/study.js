@@ -11,8 +11,8 @@ for(let [p,title] of Object.entries(subjects))pages[p]=()=>{
  if(isFoot||isShape){
   if(isFoot){
    let mode=s.tab||'按特征'
-   tools=tabs(['按特征','按窑口','按年代'])+tabs(['局部图','整底图'],'view')
-   rows=clay.foot.flatMap(x=>{let w=find(x.parent),base={key:x.parent,title:x.title,src:w.base,no:x.accession,period:x.period,era:x.section,kiln:x.kiln,mus:x.museum,shape:w.form,desc:x.date,full:w.base,group:x.dynasty};return s.view==='整底图'?[{...base,features:uniq(x.shots.flatMap(a=>a.tags))}]:x.shots.map(shot=>({...base,box:shot.box,features:shot.tags,desc:shot.label}))})
+   tools=tabs(['按特征','按窑口','按年代'])+tabs(['按特征图浏览','按藏品浏览'],'view')
+   rows=clay.foot.flatMap(x=>{let w=find(x.parent),base={key:x.parent,title:x.title,src:w.base,no:x.accession,period:x.period,era:x.section,kiln:x.kiln,mus:x.museum,shape:w.form,desc:x.date,full:w.base,group:x.dynasty};return x.shots.map(shot=>({...base,box:shot.box,features:shot.tags,desc:shot.label}))})
    add('features','特征',uniq(rows.flatMap(r=>r.features)));add('kiln','窑口');add('era','年代分区');add('period','断代');add('mus','馆藏机构');add('shape','器型')
    let name=mode==='按窑口'?'kiln':mode==='按年代'?'era':'features'
    tree=uniq(rows.flatMap(x=>x[name])).map(k=>a(e(k),'filterPick',name+'|'+k,s[name]===k?'active small':'small')).join('')
@@ -30,15 +30,21 @@ for(let [p,title] of Object.entries(subjects))pages[p]=()=>{
   if(p==='writing')add('script','书体',lib.scripts)
   for(let x of lib.filterSchemas[p]||[{key:'period',label:'朝代'}])add(x.key,x.label,x.options)
  }
- let visible=rows.filter(r=>match(Object.values(r).join(' '))&&filters.every(([k])=>!s[k]||[].concat(r[k]).includes(s[k]))&&(!s.minor||s.minor===r.minor))
+ let visible=rows.filter(r=>(!s.object||s.object===r.key)&&match(Object.values(r).join(' '))&&filters.every(([k])=>!s[k]||[].concat(r[k]).includes(s[k]))&&(!s.minor||s.minor===r.minor))
  if(s.mode==='时间轴')visible.sort((x,y)=>['汉','唐','宋','元','明','清','其他'].indexOf(PC.china(x.period))-['汉','唐','宋','元','明','清','其他'].indexOf(PC.china(y.period)))
+ let count=visible.length,objects=uniq(visible.map(r=>r.key))
+ if(isFoot&&s.view==='按藏品浏览')visible=objects.map(key=>{
+ let parts=visible.filter(r=>r.key===key)
+ return {...parts[0],box:null,parts,desc:parts.length+' 处匹配细节',features:uniq(parts.flatMap(r=>r.features))}
+ })
+ PC.remember(objects.map(find).filter(Boolean),title)
  showing=visible
  let side=panel(filters.map(([k,label,opts])=>filter(label,k,opts||rows.flatMap(x=>x[k]))).join('')+a('重置筛选','reset','','soft'),'pc-side')
- return wrap(title,group(tools,tabs(['图片墙','时间轴'],'mode'))+(tree?`<div class="pc-tree">${tree}</div>`:'')+`<div class="pc-results">${side}<div>${section('共 '+visible.length+' 幅',search('名称、特征、作者或馆藏号'))}${visible.length?grid(visible.slice(0,s.limit).map((r,i)=>`<article class="card pc-tile"><button data-pc="shot" data-v="${i}">${r.box?crop(r.src,r.box):thumb(r.src,r.title)}<span><small>${e(r.period)} · ${e(r.shape||r.group)}</small><strong>${e(r.title)}</strong><small>${e(r.features?.join(' · ')||r.mus||r.desc)}</small></span></button>${group(a('加入对读','compareAdd',r.key,'text small'),link('关联藏品','detail',r.key,'text small'))}</article>`),s.mode==='时间轴'?'pc-listview':'four')+more(visible.length):none()}</div></div>`,intro,link('查看对比','pairs','','soft'))
+ return wrap(title,group(s.object?a(e(find(s.object)?.title)+' ×','filterPick','object|'+s.object,'small soft'):'',tools,tabs(['图片墙','时间轴'],'mode'))+(tree?`<div class="pc-tree">${tree}</div>`:'')+`<div class="pc-results">${side}<div>${section(isFoot?objects.length+' 件藏品 · '+count+' 处特征':'共 '+visible.length+' 幅',search('名称、特征、作者或馆藏号'))}${visible.length?grid(visible.slice(0,s.limit).map((r,i)=>`<article class="card pc-tile"><button data-pc="shot" data-v="${i}">${r.box?crop(r.src,r.box):thumb(r.src,r.title)}<span><small>${r.parts?r.parts.length+' 处特征 · ':''}${e(r.period)} · ${e(r.shape||r.group)}</small><strong>${e(r.title)}</strong><small>${e(r.features?.join(' · ')||r.mus||r.desc)}</small></span></button>${group(PC.trayButton(r.key,r.full?1:0),link('关联藏品','detail',r.key,'text small'))}</article>`),s.mode==='时间轴'?'pc-listview':'four')+more(visible.length):none()}</div></div>`,intro,link('查看对比','pairs','','soft'))
 }
 actions.tree=v=>{let [major,minor]=v.split('|');Object.assign(state(),{major,minor});render()}
 actions.filterPick=v=>{let [k,x]=v.split('|');state()[k]=state()[k]===x?'':x;render()}
-actions.shot=v=>{let r=showing[+v];if(!r)return;let box=r.box||[0,0,1,1];ask('图像对读　'+(+v+1)+' / '+showing.length,`<div class="pc-split"><div>${r.box?crop(r.src,r.box):thumb(r.src)}${a('放大图像','zoom',r.src,'small')}</div><div><h2>${e(r.title)}</h2><p>${e(r.desc)}</p><p>${e(r.features?.join(' · '))}</p><div class="pc-location">${thumb(r.src)}<i style="left:${box[0]*100}%;top:${box[1]*100}%;width:${box[2]*100}%;height:${box[3]*100}%"></i></div>${kv('馆藏编号',e(r.no))}</div></div>`,group(+v?a('上一张','shot',+v-1):'',+v<showing.length-1?a('下一张','shot',+v+1):'',a('标记细节','pinNew',r.key+'|'+(r.full?1:0)),a('加入对比','compareAdd',r.key),link('查看关联藏品','detail',r.key,'primary')),true)}
+actions.shot=arg=>{let [v,j]=String(arg).split('|'),obj=showing[+v],r=j!==undefined?obj?.parts?.[+j]:obj;if(!r)return;let box=r.box||[0,0,1,1];ask('图像对读　'+(+v+1)+' / '+showing.length,`<div class="pc-split"><div>${r.box?crop(r.src,r.box):thumb(r.src)}${a('放大图像','zoom',r.src,'small')}</div><div><h2>${e(r.title)}</h2><p>${e(r.desc)}</p><p>${e(r.features?.join(' · '))}</p><div class="pc-location">${thumb(r.src)}<i style="left:${box[0]*100}%;top:${box[1]*100}%;width:${box[2]*100}%;height:${box[3]*100}%"></i></div>${kv('馆藏编号',e(r.no))}${obj.parts?group(a('整底','shot',v,'small '+(j==null?'active':'')),...obj.parts.map((part,i)=>a(e(part.desc||('局部 '+(i+1))),'shot',v+'|'+i,'small '+(i===Number(j)?'active':'')))):''}</div></div>`,group(+v?a('上一张','shot',+v-1):'',+v<showing.length-1?a('下一张','shot',+v+1):'',a('标记细节','pinNew',r.key+'|'+(r.full?1:0)),PC.trayButton(r.key,r.full?1:0),link('查看关联藏品','detail',r.key,'primary')),true)}
 const img=n=>n?'../yuancang-quota-marks/research/media/'+n:'',gBy=k=>atlas.groups.find(g=>g.g===k)
 const cap=20
 pages.catalog=()=>{let s=state(),groups=atlas.groups.filter(x=>(!s.kind||x.kind===s.kind)&&(!s.m||x.m===s.m)&&match([x.title,x.m,x.q,x.kind]));return wrap('收藏图录',group(filter('类型','kind',['书籍','展览','旧藏']),filter('机构','m',atlas.groups.map(g=>g.m)),a('清除条件','reset','','small'))+section(`共 ${groups.length} 部`,search('图录名称、展览或机构'))+(groups.length?grid(groups.slice(0,s.limit).map(g=>tile({image:img(g.cover),title:g.title,period:g.kind+' · '+g.ids.length+' 件'},'visit','volume/'+g.g,g.m+' · '+g.q)),'four')+more(groups.length):none()),'从展览、书籍和旧藏，追索器物之间的关联。',link('AI 收藏研报','reports'))}

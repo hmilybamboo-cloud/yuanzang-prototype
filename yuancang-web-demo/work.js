@@ -48,7 +48,7 @@ actions.remove=v=>{let [t,k]=v.split('|'),x=get(t,k);if(!x)return
  let key=routes[t]+'/'+k,refs=data().projects.concat(data().notes).filter(y=>y.refs?.includes(key))
  if(t==='photos')refs.push(...data().pairs.filter(y=>y.keys.includes(k)),...data().pins.filter(y=>y.ref===key))
  if(refs.length)return ask('仍有引用',`<p>请先从以下内容中移除引用。</p>`+refs.map(y=>row(y.title,'')).join(''))
- ask('删除'+titles[t],`<p>确认移除「${e(x.title)}」？此操作无法恢复。</p>`,group(a('取消','cancel'),a('确认删除','erase',v,'primary')))
+ ask('删除'+titles[t],`<p>确认移除「${e(x.title)}」？删除后可以在当前操作提示中撤销。</p>`,group(a('取消','cancel'),a('确认删除','erase',v,'primary')))
 }
 actions.erase=v=>{let [t,k]=v.split('|');data()[t]=data()[t].filter(x=>x.id!==k);closeModal();save();if(id()===k)go(t==='photos'?'album':t);else render()}
 const favs=()=>[...Object.entries({saved:'detail',activitySaved:'event',bookSaved:'book',archiveSaved:'archiveDetail'}).flatMap(([t,p])=>(account[t]||[]).map(k=>({key:p+'/'+k,...info(p+'/'+k),t}))),...data().saved]
@@ -68,7 +68,7 @@ const projectForm=(key='',x={})=>`<form data-form="project">${input('key',key,''
 actions.projectNew=k=>{if(gate(()=>actions.projectNew(k)))ask('新建研究专题',projectForm(k))}
 actions.collect=k=>{if(!gate(()=>actions.collect(k)))return;ask('加入专题',data().projects.filter(x=>!x.status).map(x=>row(x.title,x.refs.length+' 项资料',x.refs.includes(k)?'已加入':a('加入','attach',x.id+'|'+k,'small'))).join('')+section('创建并加入')+projectForm(k))}
 actions.attach=v=>{let [k,...rest]=v.split('|'),x=get('projects',k);x.refs=uniq([rest.join('|'),...x.refs]);closeModal();store();notice('已加入「'+x.title+'」')}
-forms.project=d=>{if(!d.title.trim())return notice('请填写名称');if(data().projects.some(x=>x.id!==d.id&&x.title.trim()===d.title.trim()))return notice('专题名称已存在');if(d.id)Object.assign(get('projects',d.id),d);else fresh('projects',{title:d.title,desc:d.desc,refs:d.key?[d.key]:[]});closeModal();store();notice('专题已保存')}
+forms.project=d=>{if(!d.title.trim())return notice('请填写名称');if(data().projects.some(x=>x.id!==d.id&&x.title.trim()===d.title.trim()))return notice('专题名称已存在');if(d.id)Object.assign(get('projects',d.id),d,{at:now()});else fresh('projects',{title:d.title,desc:d.desc,refs:d.key?[d.key]:[]});closeModal();store();notice('专题已保存')}
 pages.projects=()=>deskWrap('研究专题',tabs(['进行中','已归档'])+items('projects',filtered('projects').filter(x=>!!x.status===(state().tab==='已归档')),x=>a(x.status?'恢复':'归档','archiveProject',x.id,'small')),group(search('搜索专题'),a('新建专题','projectNew','','primary')))
 actions.archiveProject=k=>{let x=get('projects',k);x.status=x.status?'':'已归档';store()}
 actions.editProject=k=>ask('编辑专题',projectForm('',get('projects',k)))

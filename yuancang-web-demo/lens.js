@@ -28,37 +28,20 @@ const viewport=(src,n=0)=>`<div class="pc-viewport" data-pane="${n}" tabindex="0
 actions.zoom=src=>{light=empty();ask('查看图像',viewport(src,'light'),group(a('缩小','magnify','light|-1'),a('复位','magnify','light|0'),a('放大','magnify','light|1'),'滚轮缩放 · 拖动平移 · 双击复位'),true)}
 const pair=()=>get('pairs',id()),pos=n=>n==='light'?light:pair().views[n]
 function transform(n,z,x=0,y=0){
- const p=pos(n);p.z=z?Math.min(8,Math.max(1,z)):1;p.x=p.z===1?0:Math.max(-3,Math.min(3,x));p.y=p.z===1?0:Math.max(-3,Math.min(3,y))
- if(n!=='light'&&pair().sync)Object.assign(pos(1-n),{x:p.x,y:p.y,z:p.z})
+ const p=pos(n);p.z=z?Math.min(8,Math.max(1,z)):1;p.x=p.z===1?0:Math.max((1-p.z)/2,Math.min((p.z-1)/2,x));p.y=p.z===1?0:Math.max((1-p.z)/2,Math.min((p.z-1)/2,y))
+ if(n!=='light'&&pair().sync)pair().views.forEach(v=>Object.assign(v,{x:p.x,y:p.y,z:p.z}))
  for(let pane of all('.pc-viewport')){let i=pane.dataset.pane;if((i==='light')!==(n==='light'))continue;let v=pos(i);$('img',pane).style.transform=`translate(${v.x*100}%,${v.y*100}%) scale(${v.z})`}
- if(n!=='light'){clearTimeout(saveViewTimer);saveViewTimer=setTimeout(save,220)}
+ if(n==='light')PC.zoomStatus?.(p.z)
+ else{for(let [i,v] of pair().views.entries()){let badge=$('[data-scale="'+i+'"]');if(badge)badge.textContent=Math.round(100*v.z)+'%'}clearTimeout(saveViewTimer);saveViewTimer=setTimeout(save,220)}
 }
 actions.magnify=v=>{let [n,z]=v.split('|'),p=pos(n);transform(n,+z?p.z*(z>0?1.3:.77):1,p.x,p.y)}
 document.addEventListener('wheel',ev=>{let el=ev.target.closest('.pc-viewport');if(!el)return;ev.preventDefault();let n=el.dataset.pane,p=pos(n),r=el.getBoundingClientRect(),z=Math.min(8,Math.max(1,p.z*Math.exp(-ev.deltaY*.0015))),q=z/p.z;transform(n,z,p.x*q+(1-q)*((ev.clientX-r.left)/r.width-.5),p.y*q+(1-q)*((ev.clientY-r.top)/r.height-.5))},{passive:false})
 document.addEventListener('pointerdown',ev=>{let el=ev.target.closest('.pc-viewport');if(!el)return;ev.preventDefault();let n=el.dataset.pane,{x,y,z}=pos(n);el.setPointerCapture(ev.pointerId);el.onpointermove=t=>transform(n,z,x+(t.clientX-ev.clientX)/el.clientWidth,y+(t.clientY-ev.clientY)/el.clientHeight);el.onlostpointercapture=()=>el.onpointermove=null})
 document.addEventListener('dblclick',ev=>{let el=ev.target.closest('.pc-viewport');if(el)transform(el.dataset.pane,1)})
-const newPair=(l,r)=>fresh('pairs',{keys:[l,r],title:work(l).title+' 与 '+work(r).title,views:[empty(),empty()],status:'草稿',sync:true})
-let left='',side=null
-function choose(){
- ask(left?'选择右侧图片':'选择左侧图片',group(left?`<strong>已选　${e(work(left).title)}</strong>`:'',input('q','','搜索名称、年代或馆藏编号','search','id="pairQ" autofocus'),select('scope',['全部','我的图片','我的收藏','馆藏'],null,'id="pairScope"'))+'<div id="pairList"></div>','',true)
- const update=()=>{let t=$('#pairScope').value;let list=[...data().photos,...works].filter(x=>x.id!==left&&(!x.catalogOnly)&&(t==='全部'||(t==='我的图片'?!find(x.id):t==='我的收藏'?account.saved.includes(x.id):find(x.id)))&&match([x.title,x.period,x.accession,x.institution].join(' '),$('#pairQ').value)).slice(0,40);$('#pairList').innerHTML=list.length?grid(list.map(x=>tile(x,'pairPick')),'four'):'没有匹配图片'}
- $('#pairQ').oninput=$('#pairScope').onchange=update;update()
-}
-actions.compareAdd=k=>{if(!gate(()=>actions.compareAdd(k)))return;left=k||'';side=null;choose()}
-actions.pairPick=k=>{if(!left){left=k;choose();return}if(side!==null){let p=pair();p.keys[side]=k;p.views[side]=empty();p.title=p.keys.map(k=>work(k).title).join(' 与 ');p.status='草稿';closeModal();store()}else go('comparison',newPair(left,k).id)}
-actions.changeSide=v=>{left=pair().keys[1-v];side=+v;choose()}
+PC.lens={empty,viewport,pair,transform,resetLight:()=>{light=empty()}}
 pages.pairs=()=>deskWrap('藏品对比',items('pairs',filtered('pairs'),x=>a('另存副本','duplicate',x.id,'small')),group(search('搜索对比或手记'),a('新建对比','compareAdd','','primary')))
 actions.duplicate=k=>{let {id,at,...x}=structuredClone(get('pairs',k));go('comparison',fresh('pairs',{...x,title:x.title+' · 副本',status:'草稿'}).id)}
-pages.comparison=()=>{
- let x=pair();if(!x)return pages.pairs()
- let panes=x.keys.map((k,n)=>{let w=work(k),v=x.views[n];return panel(section(w.title,a('更换','changeSide',n,'small'))+viewport(at(k,v.i),n)+group(...gallery(k).map((g,i)=>a(e(g.label),'angle',n+'|'+i,(v.i===i?'active ':'')+'small')),a('−','magnify',n+'|-1','small'),a('复位','magnify',n+'|0','small'),a('＋','magnify',n+'|1','small'),a('标记','pinNew',k+'|'+v.i,'small'),a('原资料','openRef',refKey(k),'small')))})
- let fields=[['年代','period'],['收藏机构','institution'],['馆藏编号','accession'],['器型','form'],['尺寸','dimensions'],['款识','mark']]
- return wrap('藏品对比',`<div id="compareStage">${group(a(x.sync?'同步缩放已开':'独立缩放','syncPair','','soft'),a('交换左右','swap'),a('全屏 / 退出','full'),a('另存副本','duplicate',id()),a('写笔记','noteRef',path()),a('加入专题','collect',path()),a('生成对比帖','pairPost',id()))}<div class="pc-split">${panes.join('')}</div></div>`+panel(`<form data-form="pair">${field('对比手记',area('memo',x.memo,'记录左右差异，视角和手记会自动保留',3))}${group(submit('保存对比'),x.status)}</form>`)+section('并列资料')+panel(fields.map(([l,t])=>`<div class="pc-data"><strong>${l}</strong>${x.keys.map(k=>`<span>${e(work(k)[t]||'—')}</span>`).join('')}</div>`).join('')),'滚轮缩放 · 按住拖动 · 双击复位',link('对比记录','pairs'))
-}
 hooks.push(()=>{if(ui.page==='comparison'&&pair()&&$('.pc-viewport'))pair().views.forEach((v,n)=>transform(n,v.z,v.x,v.y))})
-actions.angle=v=>{let [n,i]=v.split('|');pair().views[n]={...empty(),i:+i};store()}
-actions.syncPair=()=>{pair().sync=!pair().sync;store()}
-actions.swap=()=>{pair().views.reverse();pair().keys.reverse();pair().title=pair().keys.map(k=>work(k).title).join(' 与 ');store()}
 actions.full=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 hooks.push(changed=>{if(changed&&ui.page!=='comparison'&&document.fullscreenElement===document.documentElement)document.exitFullscreen()})
 document.addEventListener('input',ev=>{if(ev.target.matches('[data-form="pair"] textarea')){pair().memo=ev.target.value;pair().status='草稿';save()}})

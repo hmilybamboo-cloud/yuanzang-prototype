@@ -34,7 +34,7 @@ forms.flag=d=>{fresh('reports',{...d,key:path()});fresh('messages',{title:'已�
 const start=props=>{if(!gate(()=>start(props)))return;let x=fresh('posts',{title:'',content:'',kind:channels[2],status:'草稿',mine:true,author:nickname(),...props});go('compose',x.id)}
 actions.excerpt=k=>{let n=get('notes',k);ask('选择公开摘录',`<form data-form="excerpt">${field('标题',input('title',n.title))}${field('公开文字',area('content',window.getSelection()?.toString()||'','只复制你要公开的文字'))}<p>原笔记、私人图片、标记及专题不会附带。</p>${submit('创建帖子草稿')}</form>`)}
 forms.excerpt=d=>start(d)
-actions.pairPost=k=>{let x=get('pairs',k);if(x.keys.some(v=>!find(v)))return notice('含私人图片的对比仅自己可见');ask('生成对比帖','只附两件馆藏的公开预览图，手记与研究标记保持私密。',a('创建独立草稿','startPair',k,'primary'))}
+actions.pairPost=k=>{let x=get('pairs',k);if(x.keys.some(v=>!find(v)))return notice('含私人图片的对比仅自己可见');ask('生成对比帖','只附所选馆藏的公开预览图，手记与研究标记保持私密。',a('创建独立草稿','startPair',k,'primary'))}
 actions.startPair=k=>{let x=get('pairs',k);start({title:x.title,pics:x.keys.map(v=>find(v).image)})}
 const draft=()=>get('posts',id())
 pages.compose=()=>{let x=draft()||{};if(x.status==='已发布'||x.status==='待审核')return pages.myPosts()

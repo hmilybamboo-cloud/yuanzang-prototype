@@ -26,22 +26,14 @@ pages.home=()=>{
  return (h.slice(0,s)+`<div class="pc-directory">${groups.map(([label,keys],i)=>`<div><b>${label}</b><div>${keys.map(k=>`<a href="#${k}">${names[k]}</a>`).join('')}</div></div>`).join('')}</div>`+h.slice(t)).replace('搜索馆藏</button></form>','搜索馆藏</button><a href="#visual" class="pc-camera">以图搜图</a></form>')
 }
 const options={type:'分类',period:'朝代时期',country:'国家/地区',institution:'馆藏机构'},value=(w,k)=>k==='period'?china(w.period):w[k]
-function results(src,visual=false){
- let s=state(),f=s.filters??={},query=visual?'':account.query,base=src.filter(w=>match([w.title,w.period,w.english,w.accession,w.institution,w.form,w.type,w.glaze,w.motif,w.country].join(' '),query)),rows=base.filter(w=>Object.keys(options).every(k=>!f[k]?.length||f[k].includes(value(w,k)))&&(!s.quality||w.pixels>=Number(s.quality)))
- let sidebar=`<aside class="card pc-facets">${section('筛选',a('清除','clearFilters','','text small'))}<b>图片清晰度</b>${[['','全部'],['640','标清及以上'],['1600','仅高清']].map(([v,t])=>`<label><input name="qualityPC" type="radio" value="${v}" data-change="quality" ${(s.quality||'')===v?'checked':''}>${t}</label>`).join('')}${Object.entries(options).map(([k,l])=>{let os=uniq(src.map(w=>value(w,k)));return `<details ${s.closed?.includes(k)?'':'open'} data-fold="${k}"><summary>${l}　${f[k]?.length||''}</summary>${os.length>6?input('facet','','搜索'+l,'search','data-local="1"'):''}<div>${os.map(o=>`<label><input type="checkbox" data-change="facet" data-key="${k}" value="${e(o)}" ${f[k]?.includes(o)?'checked':''}>${e(o)}</label>`).join('')}</div></details>`}).join('')}</aside>`
- const pair=demoGroup.members.map(find),merge=!visual&&pair.every(w=>rows.includes(w))
- let output=rows.slice(0,s.limit).map(w=>merge&&pair.includes(w)?w===pair[0]?similarGroupCard(pair):'':tile(w)).filter(Boolean)
- return `<div class="pc-results">${sidebar}<div>${section(`${rows.length} 件馆藏`,group(a('图墙','tab','view|图墙',s.view==='列表'?'small':'active small'),a('列表','tab','view|列表',s.view==='列表'?'active small':'small')))}${group(...Object.entries(f).flatMap(([k,arr])=>arr.map(v=>a(e(v)+' ×','unfilter',k+'|'+v,'small soft'))))}${rows.length?grid(output,s.view==='列表'?'pc-listview':'four')+more(rows.length):none('没有匹配的馆藏')}</div></div>`
-}
-PC.results=results
-pages.collections=()=>wrap('全球馆藏检索',`<form id="collection-search" class="main-search">${input('q',account.query,'名称、朝代、馆藏机构或馆藏编号','search','id="collection-q"')}<button>搜索馆藏</button></form>`+results(works.filter(x=>!x.catalogOnly)),'',group(link('以图搜图','visual','','soft'),link('检索记录','logs')))
+PC.facetValue=value
 actions.clearFilters=()=>{all('[data-local]').forEach(x=>x.value='');Object.assign(state(),{filters:{},quality:'',limit:24});render()}
 actions.unfilter=v=>{let [k,t]=v.split('|');state().filters[k]=state().filters[k].filter(y=>y!==t);render()}
 changes.facet=x=>{let f=state().filters,k=x.dataset.key;f[k]=x.checked?uniq([...(f[k]||[]),x.value]):(f[k]||[]).filter(y=>y!==x.value);state().limit=24;render()}
 changes.quality=x=>{state().quality=x.value;state().limit=24;render()}
 document.addEventListener('input',ev=>{if(ev.target.dataset.local)for(let l of all('label',ev.target.parentNode))l.hidden=!match(l.textContent,ev.target.value)})
 document.addEventListener('toggle',ev=>{let k=ev.target.dataset.fold;if(!k||!ev.target.isConnected)return;let s=state();s.closed=(s.closed||[]).filter(x=>x!==k);if(!ev.target.open)s.closed.push(k)},true)
-for(let name of ['global-search','home-search','collection-search'])forms[name]=d=>{account.query=d.q.trim();if(name!=='collection-search')delete states.collections;else state().limit=24;PC.log?.('全球馆藏',account.query,'collections',{filters:{filters:structuredClone(state('collections').filters||{}),quality:state('collections').quality||''}});save();go('collections')}
+for(let name of ['global-search','home-search','collection-search'])forms[name]=d=>{delete scrolls.collections;account.query=d.q.trim();if(name!=='collection-search')delete states.collections;else state().limit=24;PC.log?.('全球馆藏',account.query,'collections',{filters:{filters:structuredClone(state('collections').filters||{}),quality:state('collections').quality||''}});save();go('collections')}
 actions.reset=()=>{if(ui.page==='collections'){account.query='';save()}delete states[ui.page];render()}
 const oldArchive=archivesPage
 pages.archives=oldArchive

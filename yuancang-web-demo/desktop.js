@@ -1,7 +1,7 @@
 ;(()=>{
 'use strict'
 const e=esc, now=()=>Date.now(),uid=()=>now().toString(36)+Math.random().toString(36).slice(2,6),date=t=>new Date(t).toLocaleString('zh-CN',{hour12:false}),uniq=a=>[...new Set(a.filter(Boolean))],all=(q,el=document)=>Array.from(el.querySelectorAll(q)),$=(q,el=document)=>el.querySelector(q)
-const pages={},actions={},forms={},hooks=[],changes={},states={},state=(key=ui.page)=>states[key]??={q:'',limit:24},id=()=>ui.id,member=()=>!!(account.logged&&account.member),save=()=>{try{persist();return true}catch{notice('浏览器存储空间不足，请在工作台清理图片。');return false}}
+const pages={},actions={},forms={},hooks=[],changes={},states={},state=(key=ui.page)=>states[key]??={q:'',limit:24,scope:key===ui.page?String(ui.id||''):''},id=()=>ui.id,member=()=>!!(account.logged&&account.member),save=()=>{try{persist();return true}catch{notice('浏览器存储空间不足，请在工作台清理图片。');return false}}
 const a=(name,cmd,v='',cls='')=>`<button type="button" class="btn ${cls}" data-pc="${cmd}" data-v="${e(v)}">${name}</button>`,link=(label,p,k='',c='')=>`<a class="btn ${c}" href="#${p}${k?'/'+encodeURIComponent(k):''}">${label}</a>`,thumb=(src,title='',c='')=>src?`<img class="${c}" src="${e(src)}" alt="${e(title)}" loading="lazy">`:'<span class="pc-blank">暂无图像</span>'
 const group=(...s)=>`<div class="pc-line">${s.join('')}</div>`,panel=(s,c='')=>`<section class="card pad pc-panel ${c}">${s}</section>`,head=(title,sub='',tail='')=>`<div class="pc-head"><div><h1>${e(title)}</h1>${sub?`<p>${e(sub)}</p>`:''}</div>${tail}</div>`,section=(t,right='')=>`<div class="pc-section"><h2>${e(t)}</h2>${right}</div>`,wrap=(title,body,sub='',right='',parent=[])=>`<div class="container pc-page">${crumb([...parent,['',title]])}${head(title,sub,right)}${body}</div>`,row=(title,desc,tail='',image='')=>`<div class="pc-row">${image?thumb(image):''}<div><strong>${e(title)}</strong><p>${e(desc)}</p></div>${tail}</div>`,grid=(s,c='')=>`<div class="pc-grid ${c}">${s.join('')}</div>`,none=(s='暂无匹配内容')=>`<div class="empty"><h3>${e(s)}</h3>${a('清除筛选','reset','','soft')}</div>`
 const field=(label,control)=>`<label class="pc-field">${label}${control}</label>`,input=(name,val='',hint='',type='text',extra='')=>`<input name="${name}" type="${type}" value="${e(val)}" placeholder="${e(hint)}" ${extra}>`,area=(name,val='',hint='',n=5)=>`<textarea name="${name}" rows="${n}" placeholder="${e(hint)}">${e(val)}</textarea>`,select=(name,options,value,extra='')=>`<select name="${name}" ${extra}>${options.map(o=>{let [v,l]=Array.isArray(o)?o:[o,o];return `<option value="${e(v)}" ${String(v)===String(value)?'selected':''}>${e(l)}</option>`}).join('')}</select>`,filter=(label,name,options)=>field(label,select(name,[['','全部'],...uniq(options)],state()[name]||'','data-filter')),submit=(s='保存')=>`<button type="submit" class="btn primary">${s}</button>`,search=(hint='搜索关键词')=>`<form class="pc-search" data-form="search">${input('q',state().q,hint,'search','aria-label="'+hint+'"')}${submit('搜索')}</form>`,tabs=(items,key='tab',fallback=items[0])=>group(...items.map(v=>a(e(v),'tab',key+'|'+v,'small '+((state()[key]||fallback)===v?'active':'')))),match=(x,q=state().q)=>!q||q.trim().toLowerCase().split(/\s+/).every(k=>String(x).toLowerCase().replaceAll('製','制').includes(k.replaceAll('製','制'))),more=n=>n>state().limit?`<div class="pc-more">${a('加载更多 · 还有 '+(n-state().limit)+' 项','more','','soft')}</div>`:''
@@ -33,12 +33,16 @@ function draw(){
  if(busy)return
  busy=true
  try{
- const k=path(),changed=k!==last;last=k
+ const k=path(),changed=k!==last,old=last;last=k
+ if(changed&&old&&$('.browser .pc-facets')){let aside=$('.browser .pc-facets')
+ if(states[old.split('/')[0]])states[old.split('/')[0]].sidePosition=aside.scrollTop
+ }
  let prev=changed?null:$('.pc-results>aside'),scroll=prev?.scrollTop||0,inner=prev?all('details>div',prev).map(x=>x.scrollTop):[],terms=prev?all('[data-local]',prev).map(x=>x.value):[]
  if(changed)PC.clearIntent?.();if(changed&&!ui.modal)window.scrollTo({top:0,behavior:'instant'})
  if(changed&&ui.modal)closeModal()
- if(changed&&pages[ui.page]&&state().scope!==id()){states[ui.page]={q:'',scope:id(),limit:24}}
+ if(changed&&pages[ui.page]&&(state().scope||'')!==(id()||'')){states[ui.page]={q:'',scope:id(),limit:24}}
  if(PC.check)PC.check()
+ if(changed&&['desk','favorites','album','collections','study','result','marks'].includes(ui.page))PC.context=null
  let fn=pages[ui.page]
  if(privatePages.has(ui.page)&&!account.logged)fn=()=>wrap('登录后继续',panel('<p>登录后可查看个人资料、研究记录和会员内容。</p>'+group(a('登录 / 注册','login','','primary'),a('选择演示身份','roles','','soft'))))
  if(fn){let body=fn();root.innerHTML=`<div class="shell">${top()}<main>${body}</main>${bottom()}</div>`}
@@ -49,6 +53,7 @@ function draw(){
  all('[data-local]',side).forEach((x,i)=>{if(terms[i]&&!changed&&state().filters){x.value=terms[i];x.dispatchEvent(new Event('input',{bubbles:true}))}})
  all('details>div',side).forEach((x,i)=>x.scrollTop=inner[i]||0);side.scrollTop=scroll
  }
+ if(changed&&side&&state().sidePosition)side.scrollTop=state().sidePosition
  document.title=($('main h1')?.textContent||'元藏')+' · 元藏 PC Web 原型'
  if(changed&&scrolls[k])window.scrollTo({top:scrolls[k],behavior:'instant'})
  }finally{busy=false}
@@ -58,13 +63,15 @@ window.addEventListener('click',ev=>{
  const b=ev.target.closest('[data-pc]'),details=ev.target.closest('.pc-nav details')
  for(const d of all('.pc-nav details[open]'))if(d!==details||ev.target.closest('a'))d.open=false
  if(ev.target.closest('a[href^="#"],[data-go],[data-action],[data-pc]'))scrolls[path()]=scrollY
+ if(b?.matches('a[href]')&&(ev.metaKey||ev.ctrlKey||ev.shiftKey||ev.altKey))return
  if(!b){if(ui.modal&&ev.target.closest('a[href^="#"]')){closeModal();returnAction=null}if(ev.target.closest('[data-action="modal-close"]')||ev.target.matches('.overlay')){returnAction=null;focusBefore?.focus()}return}
  ev.stopImmediatePropagation();ev.preventDefault();invoke(b.dataset.pc,b.dataset.v,b)
 },true)
 window.addEventListener('submit',ev=>{let f=ev.target,handler=forms[f.dataset.form||f.id];if(!handler)return;ev.preventDefault();ev.stopImmediatePropagation();let fd=new FormData(f);handler(Object.fromEntries(fd),f,fd,ev.submitter)},true)
 window.addEventListener('change',ev=>{let x=ev.target;if(x.hasAttribute('data-filter')){state()[x.name]=x.value;state().limit=24;render()}else if(x.dataset.change)changes[x.dataset.change]?.(x)},true)
 window.addEventListener('keydown',ev=>{
- if(ev.isComposing)return
+ if(ev.isComposing||ev.defaultPrevented||PC.handleKey?.(ev))return
+ if(ev.key==='Enter'&&ev.target.matches('[role="button"][data-pc]')){ev.preventDefault();ev.target.click();return}
  let t=ev.target,typing=t.matches('input,textarea,select,[contenteditable]')
  if(ev.key==='Escape'){let d=$('.pc-nav details[open]');if(d){d.open=false;$('summary',d).focus()}if(ui.modal){if($('#searchProgress'))actions.stopVisual();returnAction=null;closeModal();focusBefore?.focus();ev.stopImmediatePropagation()}return}
  if(ev.key==='Tab'&&ui.modal){let f=all('button:not(:disabled),input:not(:disabled),a[href],select,textarea',overlay).filter(x=>x.offsetParent);if(f.length&&(ev.shiftKey?t===f[0]:t===f.at(-1))){ev.preventDefault();(ev.shiftKey?f.at(-1):f[0]).focus()}return}

@@ -5,6 +5,7 @@ const {e,now,uid,date,uniq,all,$,pages,actions,forms,hooks,changes,states,state,
 let image='',title='',crop=[0,0,1,1],job=0,running=false
 const remaining=()=>Math.max(0,(member()?50:3)-account.usedImage)
 function pick(src,t){image=src;title=t;crop=[0,0,1,1];go('visual')}
+PC.pickVisual=pick
 PC.clearVisual=()=>{image='';job++;running=false}
 actions.visualFrom=v=>{let [k,i]=v.split('|');pick(PC.at(k,+i||0),PC.work(k).title)}
 actions.sample=()=>pick(works[0].image,works[0].title)
